@@ -27,10 +27,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const sr = showroomBySlug(slug);
   if (!sr) return { title: 'Showroom Not Found', robots: { index: false, follow: false } };
-  const title = `${sr.city} Showroom`;
+  // Says what we are and where, the way people search it ("furniture store
+  // irondale al"). It was "Irondale Showroom" until 2026-11-21.
+  const title = `Furniture Store in ${sr.city}, ${sr.state}`;
   const description =
-    `Visit ${SITE_NAME} in ${sr.city}, AL — ${sr.street}, ${sr.city}, ${sr.state} ${sr.zip}. ` +
-    `In-stock furniture at honest everyday prices with fast local delivery. Open Mon–Sat 10–7, Sun 11–6. Call ${sr.phone}.`;
+    `${SITE_NAME} is a furniture store in ${sr.city}, ${sr.state} at ${sr.street}. Living room, bedroom, dining ` +
+    `and mattresses in stock at everyday low prices, with white-glove delivery, installation and financing. ` +
+    `Open Mon–Sat 10–7, Sun 11–6. Call ${sr.phone}.`;
   const path = `/locations/${sr.slug}`;
   return {
     title,
@@ -69,7 +72,12 @@ export default async function ShowroomPage({ params }: Props) {
       postalCode: sr.zip,
       addressCountry: 'US',
     },
-    areaServed: 'Birmingham metro, Alabama',
+    description: sr.intro,
+    areaServed: sr.serves.map((town) => ({ '@type': 'City', name: `${town}, AL` })),
+    makesOffer: ['White-glove delivery', 'Furniture installation', 'Financing'].map((name) => ({
+      '@type': 'Offer',
+      itemOffered: { '@type': 'Service', name },
+    })),
     openingHours: OPENING_HOURS,
     sameAs: [sr.facebook, sr.instagram].filter(Boolean),
     hasMap: sr.mapUrl,
@@ -98,9 +106,12 @@ export default async function ShowroomPage({ params }: Props) {
         {/* Details */}
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-brand-yellow-dark mb-2">
-            Flipsies Furniture
+            Flipsies Furniture · {sr.city} Showroom
           </p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-brand-charcoal">{sr.city} Showroom</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold text-brand-charcoal">
+            Furniture Store in {sr.city}, {sr.state}
+          </h1>
+          <p className="text-brand-charcoal mt-4 leading-relaxed max-w-xl">{sr.intro}</p>
           <address className="not-italic text-brand-charcoal-light mt-3 leading-relaxed">
             {sr.street}
             <br />
@@ -138,6 +149,15 @@ export default async function ShowroomPage({ params }: Props) {
                 </span>
               ))}
             </div>
+          </div>
+
+          <div className="mt-8">
+            <h2 className="text-xs font-semibold text-brand-charcoal uppercase tracking-wider mb-2">
+              Delivering from {sr.city} to
+            </h2>
+            <p className="text-sm text-brand-charcoal-light max-w-xl">
+              {sr.serves.join(', ')} and the rest of the Birmingham metro.
+            </p>
           </div>
 
           <div className="mt-8 flex flex-col sm:flex-row gap-3 max-w-md">

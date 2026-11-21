@@ -10,7 +10,6 @@ import { CartProvider } from "@/context/CartContext";
 import {
   SITE_URL,
   SITE_NAME,
-  SITE_TAGLINE,
   SITE_DESCRIPTION,
   STORE_EMAIL,
   SHOWROOMS,
@@ -28,7 +27,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const SITE_TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`;
+// Store type + both towns, the words a local search matches (Chris G 2026-11-21:
+// missing from "furniture stores near me" in Irondale). The tagline alone said neither.
+const SITE_TITLE = `${SITE_NAME}: Furniture Stores in Hoover & Irondale, AL`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

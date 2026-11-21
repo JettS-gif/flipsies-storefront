@@ -69,6 +69,17 @@ export interface Showroom {
   instagram: string;
   placeId: string;     // Google Place ID (for live reviews via Places API)
   /**
+   * The store page's opening paragraph. Written for the searcher: what the store
+   * is, where, what it sells and what it does, in plain words Google matches on
+   * ("furniture store in Irondale, AL"). Until 2026-11-21 the page said only
+   * "Irondale Showroom" — Chris G found us missing from "furniture stores near
+   * me" in Irondale. Keep claims true: white-glove delivery + installation are
+   * offered from both stores (Jett 2026-11-21).
+   */
+  intro: string;
+  /** Towns this store serves, nearest first — shown on the page and as schema.org areaServed. */
+  serves: string[];
+  /**
    * Google Business Profile store code, as shown in Business Profile Manager.
    * This is what a LOCAL product inventory feed keys on — it is how Google ties
    * "in stock nearby" to a specific floor. Null until the profile is linked to
@@ -94,6 +105,12 @@ export const SHOWROOMS: Showroom[] = [
     facebook: 'https://www.facebook.com/profile.php?id=61588037572879',
     instagram: 'https://www.instagram.com/flipsies_furniture_hoover/',
     placeId: 'ChIJWUoEX4kjiYgRgwbX6-dbcRY',
+    intro:
+      'Flipsies Furniture is a furniture store in Hoover, AL, at the Riverchase Promenade off Montgomery Highway. ' +
+      'Shop living room, bedroom and dining furniture and mattresses from designer brands at everyday low prices, ' +
+      'with no waiting on a sale. Most of what you see is in stock and ready to go, with white-glove delivery and ' +
+      'installation across the Birmingham metro, and financing available.',
+    serves: ['Hoover', 'Vestavia Hills', 'Pelham', 'Helena', 'Alabaster', 'Homewood', 'Mountain Brook', 'Chelsea', 'Birmingham'],
     googleStoreCode: null, // blocked: claimed by a different Business Manager org
   },
   {
@@ -109,6 +126,12 @@ export const SHOWROOMS: Showroom[] = [
     facebook: 'https://www.facebook.com/flipsiesfurniture/',
     instagram: 'https://www.instagram.com/flipsies_furniture_irondale/',
     placeId: 'ChIJfTugpW4jiYgRVYvbfQjE4w4',
+    intro:
+      'Flipsies Furniture is a furniture store in Irondale, AL, on Crestwood Boulevard. ' +
+      'Shop living room, bedroom and dining furniture and mattresses from designer brands at everyday low prices, ' +
+      'with no waiting on a sale. Most of what you see is in stock: take it home the same day from our Irondale ' +
+      'warehouse, or let us bring it with white-glove delivery and installation. Financing available.',
+    serves: ['Irondale', 'Birmingham', 'Mountain Brook', 'Homewood', 'Center Point', 'Trussville', 'Pinson', 'Moody', 'Vestavia Hills'],
     googleStoreCode: '8761534273338357514',
   },
 ];
