@@ -2,8 +2,7 @@ import Link from 'next/link';
 import { api, type Product } from '@/lib/api';
 import ProductCard from '@/components/ProductCard';
 import BedDealsSection from '@/components/BedDealsSection';
-import { fetchCompleteBeds, huntPin, huntIsOpen } from '@/lib/bedDeals';
-import HuntVaultBox from '@/components/HuntVaultBox';
+import { fetchCompleteBeds } from '@/lib/bedDeals';
 import { pageMetadata } from '@/lib/site';
 
 export const metadata = pageMetadata({
@@ -92,13 +91,10 @@ export default async function DealsPage() {
     fetchLowestByRoom(),
     fetchCompleteBeds(),
   ]);
-  const pin = huntPin();
-  const huntOpen = huntIsOpen();
-  const hasBeds = beds.queen.length > 0 || beds.king.length > 0 || !!pin;
+  const hasBeds = beds.queen.length > 0 || beds.king.length > 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {huntOpen && <HuntVaultBox pin={pin} />}
       <header className="text-center mb-10">
         <h1 className="text-3xl sm:text-4xl font-bold text-brand-charcoal">Deals &amp; Clearance</h1>
         <p className="text-brand-charcoal-light mt-3 max-w-xl mx-auto">
@@ -108,7 +104,7 @@ export default async function DealsPage() {
       </header>
 
       {/* ── Complete beds — first, because the in-store bed sign's QR lands on #beds ── */}
-      <BedDealsSection queen={beds.queen} king={beds.king} anchor={!huntOpen} />
+      <BedDealsSection queen={beds.queen} king={beds.king} />
 
       {/* ── Clearance — the reorient centerpiece ─────────────────────── */}
       {clearance.length > 0 && (

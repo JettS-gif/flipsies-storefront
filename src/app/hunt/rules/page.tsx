@@ -11,7 +11,8 @@ export const metadata = {
     description: 'Official rules for the Flipsies Furniture $2,000 Radio Scavenger Hunt, November 21, 2026.',
     path: '/hunt/rules',
   }),
-  robots: { index: true, follow: true },
+  // The hunt is over (2026-11-21): kept reachable for the record, out of search.
+  robots: { index: false, follow: false },
 };
 
 const LAST_UPDATED = 'November 21, 2026';
