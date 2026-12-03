@@ -75,12 +75,15 @@ interface CheckDeliveryProps {
   heading?: string;
   /** Sub-heading override. */
   blurb?: string;
+  /** Showroom QR scan this quote came from; the backend ties the lead to it. */
+  scanEventId?: string;
 }
 
 export default function CheckDelivery({
   source = 'home_widget',
   heading,
   blurb,
+  scanEventId,
 }: CheckDeliveryProps = {}) {
   // Form fields
   const [name, setName]       = useState('');
@@ -126,6 +129,7 @@ export default function CheckDelivery({
         phone:   trimmedPhone || undefined,
         address: trimmedAddress,
         source,
+        scan_event_id: scanEventId,
       });
       setResult(resp);
       // GA4 conversion — the live-at-launch lead funnel. availability status

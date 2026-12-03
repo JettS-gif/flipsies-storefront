@@ -415,7 +415,8 @@ export const api = {
     },
     forwardHeaders?: { userAgent?: string | null; ip?: string | null },
   ) =>
-    request<{ ok: boolean }>('POST', '/scan-events', { ...payload, source: 'storefront' }, {
+    // id: the scan row, carried to the product page as ?scan= so a delivery quote there ties back to it.
+    request<{ ok: boolean; id?: string | null }>('POST', '/scan-events', { ...payload, source: 'storefront' }, {
       cache: 'no-store',
       headers: {
         ...(forwardHeaders?.userAgent ? { 'user-agent': forwardHeaders.userAgent } : {}),
@@ -519,6 +520,8 @@ export const api = {
     phone?:  string;
     address: string;
     source?: string;
+    /** The showroom QR scan this quote came from (product page ?scan=). */
+    scan_event_id?: string;
   }) =>
     request<LeadCaptureResponse>(
       'POST',

@@ -31,7 +31,7 @@ export default async function ScanPage({ params }: Props) {
   // Look up the product AND fire the anonymous scan-event log
   // concurrently. Promise.allSettled so a logging failure never blocks
   // the redirect — telemetry is best-effort.
-  const [productResult] = await Promise.allSettled([
+  const [productResult, logResult] = await Promise.allSettled([
     api.getProductBySku(decoded),
     api.logScanEvent(
       { sku: decoded },
@@ -51,5 +51,8 @@ export default async function ScanPage({ params }: Props) {
   // sku at query time. If product analytics need product_id directly,
   // that's a small follow-up: capture the log id from the first call
   // and PATCH it after the lookup resolves.
-  redirect(`/product/${productResult.value.id}`);
+  // ?scan= lets the product page offer the showroom delivery quote and tie the
+  // lead back to this scan (ScanDeliveryQuote; Jett 2026-12-03). No id → plain page.
+  const scanId = logResult.status === 'fulfilled' ? logResult.value?.id : null;
+  redirect(`/product/${productResult.value.id}${scanId ? `?scan=${encodeURIComponent(scanId)}` : ''}`);
 }

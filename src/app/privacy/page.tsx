@@ -6,7 +6,7 @@ export const metadata = pageMetadata({
   path: '/privacy',
 });
 
-const LAST_UPDATED = 'September 14, 2026';
+const LAST_UPDATED = 'December 3, 2026';
 const STORE_EMAIL  = 'jett@flipsiesfurniture.com';
 const STORE_PHONE  = '(205) 238-5076';
 const STORE_ADDR   = '1811 Crestwood Blvd, Irondale, AL 35210';
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
             <li><strong className="text-brand-charcoal">Payment details</strong> — handled directly by our payment processor (Stripe); we do not store full card numbers on our servers.</li>
             <li><strong className="text-brand-charcoal">Tax-exemption documentation</strong> — for customers eligible for tax-exempt purchases, the certificate you provide.</li>
             <li><strong className="text-brand-charcoal">Communications</strong> — SMS / email confirmations, scheduling notes, and any messages you send our staff.</li>
-            <li><strong className="text-brand-charcoal">Site usage</strong> — anonymous server logs, the products you scan via QR code in our showrooms, and basic device information needed to deliver pages.</li>
+            <li><strong className="text-brand-charcoal">Site usage</strong> — anonymous server logs, the products you scan via QR code in our showrooms, and basic device information needed to deliver pages. If you ask for a delivery quote after scanning a product, we save that product with your quote so our team knows what you were looking at.</li>
           </ul>
         </section>
 

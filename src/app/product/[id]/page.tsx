@@ -27,6 +27,7 @@ import { warrantyForBrand, brandSlug } from '@/lib/warranty';
 import SeeItInPerson from '@/components/SeeItInPerson';
 import TrustBlock from '@/components/TrustBlock';
 import FitCheck from '@/components/FitCheck';
+import ScanDeliveryQuote from '@/components/ScanDeliveryQuote';
 import { brandByName } from '@/lib/brands';
 
 interface Props {
@@ -386,6 +387,7 @@ export default async function ProductPage({ params }: Props) {
             </Link>
           </div>
 
+          <ScanDeliveryQuote productId={p.id} />
           <FitCheck dimensions={p.dimensions} />
           <TrustBlock inStock={inStock} />
 
