@@ -96,6 +96,11 @@ describe('isFeedEligible', () => {
   it('accepts a product carrying only a derived image_url', () => {
     expect(isFeedEligible({ ...base, images: null, image_url: '/x.jpg' })).toBe(true);
   });
+
+  it('rejects a warranty (Meta reads it as insurance and rejects the ads)', () => {
+    expect(isFeedEligible({ ...base, category: 'Warranty' })).toBe(false);
+    expect(isFeedEligible({ ...base, category: ' warranty ' })).toBe(false);
+  });
 });
 
 describe('feedRow', () => {

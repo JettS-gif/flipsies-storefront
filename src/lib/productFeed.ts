@@ -305,9 +305,15 @@ export const FEED_COLUMNS = [
  * instead of burying real problems under known-bad rows. The imageless rule
  * also matches sitemap.ts, which withdraws those PDPs from crawling for the
  * same reason: a listing with no photo cannot convert.
+ *
+ * Warranties stay out: Meta classes them as insurance ("financial products and
+ * services") and rejected every ad in the catalog campaign over the two
+ * Ultacare rows (2026-12-05). They are an add-on at checkout, not something an
+ * ad should show.
  */
 export function isFeedEligible(p: Product): boolean {
   const hasImage = Boolean(p.images?.length || p.image_url);
+  if (String(p.category ?? '').trim().toLowerCase() === 'warranty') return false;
   return hasImage && Number(p.retail_price) > 0;
 }
 
