@@ -38,6 +38,14 @@ describe('meta feed', () => {
     expect(ids).toEqual(['df4672', 'uuid-b']);
   });
 
+  it("writes a special-order item as Meta's 'available for order', never Google's 'backorder'", () => {
+    const [row] = rows(buildMetaFeed([{ ...base, in_stock: false, clearance: false }], {}));
+    expect(row[GOOGLE_FEED_COLUMNS.indexOf('availability')]).toBe('available for order');
+    expect(row[GOOGLE_FEED_COLUMNS.indexOf('availability_date')]).toBe('');
+    const [inStock] = rows(buildMetaFeed([base], {}));
+    expect(inStock[GOOGLE_FEED_COLUMNS.indexOf('availability')]).toBe('in_stock');
+  });
+
   it('never publishes a compare-at / sale price', () => {
     const feed = buildMetaFeed([base], {});
     expect(feed).not.toContain('sale_price');

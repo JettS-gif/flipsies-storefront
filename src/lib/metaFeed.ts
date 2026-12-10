@@ -37,6 +37,14 @@ export function labelCell(p: Product, labels: AdLabels): string {
 
 const ID_COL = GOOGLE_FEED_COLUMNS.indexOf('id');
 const MPN_COL = GOOGLE_FEED_COLUMNS.indexOf('mpn');
+const AVAIL_COL = GOOGLE_FEED_COLUMNS.indexOf('availability');
+const AVAIL_DATE_COL = GOOGLE_FEED_COLUMNS.indexOf('availability_date');
+
+// Google's "backorder" is not a Meta value: Meta reads it as EMPTY and rejects
+// the item (400 special-order items, EMPTY_AVAILABILITY, found 2026-12-09).
+// Meta's word for "we'll order it for you" is "available for order", which
+// takes no date.
+const META_AVAILABILITY: Record<string, string> = { backorder: 'available for order' };
 
 /**
  * One Meta row. `id` is the SKU, not the product UUID the Google feed uses: the
@@ -53,6 +61,8 @@ export function metaRow(p: Product, labels: AdLabels, taken: Set<string> = new S
   const cells = googleRow(p).split(SEP);
   const sku = cells[MPN_COL];
   if (sku && !taken.has(sku.toLowerCase())) cells[ID_COL] = sku;
+  const avail = META_AVAILABILITY[cells[AVAIL_COL]];
+  if (avail) { cells[AVAIL_COL] = avail; cells[AVAIL_DATE_COL] = ''; }
   taken.add(cells[ID_COL].toLowerCase());
   return [...cells, labelCell(p, labels)].join(SEP);
 }
