@@ -884,7 +884,9 @@ export default function CheckoutPage() {
                   from 2026-04-06 until 2026-08-14 — stale from the moment the
                   rate moved to $199 on 2026-08-06, and shown at the exact
                   moment of purchase. */}
-              <p className="text-xs text-brand-charcoal-light">Starting at ${DELIVERY.feeFlatUnder50Usd}</p>
+              {/* 2026-12-10: was "Starting at $199" — the out-of-range figure,
+                  above what most local shoppers are charged. */}
+              <p className="text-xs text-brand-charcoal-light">With assembly, from ${DELIVERY.feeFromUsd}</p>
             </button>
             <button
               type="button"

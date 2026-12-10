@@ -179,8 +179,8 @@ export default function ReturnsPage() {
       <Section title="What our delivery crews do">
         <p>
           In-stock pieces are delivered within <strong>{DELIVERY.inStockBusinessDays} business days</strong> of
-          purchase. <strong>White-glove delivery is charged separately from the product price</strong> — and it
-          covers the whole job: we bring it inside, place it in the room you want, assemble it and take the
+          purchase. <strong>White-glove delivery is its own line, not part of the product price</strong> — and that one
+          price covers the whole job: we bring it inside, place it in the room you want, assemble it and take the
           packaging away. <strong>Assembly is never an extra line on top of your delivery fee.</strong>
         </p>
         <ul className="list-disc pl-5 space-y-1.5">

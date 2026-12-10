@@ -47,10 +47,11 @@ export default function DeliveryPage() {
           </ul>
           <div className="bg-brand-warm-gray rounded-lg p-4">
             <p className="text-sm text-brand-charcoal">
-              <span className="font-semibold">Delivery and assembly are charged separately</span> from the
-              product price and quoted at checkout:{' '}
-              <span className="font-semibold">${DELIVERY.feeFlatUnder50Usd} flat</span> within 50 miles of our
-              Irondale warehouse, then by distance up to{' '}
+              <span className="font-semibold">One price covers delivery and assembly</span>, from{' '}
+              <span className="font-semibold">${DELIVERY.feeFromUsd}</span>, set by the drive from our nearest
+              location. Enter your address at checkout to see your exact price and the next open dates.
+              Beyond about 50 miles of our Irondale warehouse it is estimated by distance, from{' '}
+              <span className="font-semibold">${DELIVERY.outOfRangeFromUsd}</span> up to{' '}
               <span className="font-semibold">${DELIVERY.feeMaxQuotedUsd}</span> at{' '}
               {DELIVERY.quotedMaxMiles} miles. Further out than that, give us a call — we will arrange freight
               rather than quote you a number we cannot stand behind.
@@ -93,7 +94,7 @@ export default function DeliveryPage() {
       <div className="max-w-3xl mx-auto mb-16">
         <h2 className="text-2xl font-bold text-brand-charcoal text-center mb-8">Common Questions</h2>
         {[
-          { q: 'How far do you deliver?', a: 'We deliver throughout the Birmingham metro area and surrounding counties. Delivery fees are distance-based and quoted at the time of purchase.' },
+          { q: 'How far do you deliver?', a: `We deliver throughout the Birmingham metro area and surrounding counties. Delivery and assembly is one price, from ${DELIVERY.feeFromUsd}, set by drive time — enter your address at checkout to see yours.` },
           { q: 'Can I choose a specific delivery time?', a: 'Yes! When scheduling your delivery, you can select from available time windows. We also send real-time notifications with ETA updates on delivery day.' },
           { q: 'What if my item is damaged during delivery?', a: 'We stand behind every delivery. If anything arrives damaged, contact us immediately and we will arrange a replacement or repair at no cost to you.' },
           { q: 'Do you deliver to apartments or upstairs?', a: 'Absolutely. Our delivery team is experienced with apartments, condos, and multi-story homes. No additional charge for stairs.' },

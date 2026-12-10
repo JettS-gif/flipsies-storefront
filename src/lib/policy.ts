@@ -160,6 +160,12 @@ export const DELIVERY = {
    */
   includedInProductPrice: false,
   /**
+   * Assembly is part of the delivery price — the delivery line IS delivery +
+   * assembly, never two charges (Jett, 2026-12-10: the desk has always charged
+   * the check-availability price as covering assembly). Say "delivery and
+   * assembly from $X", never "charged separately".
+   */
+  /**
    * SOURCE OF TRUTH: DeliverDeskBackEnd/utils/extendedDelivery.js + the bands
    * pushed to Merchant Center by scripts/set-google-shipping.js. These are a
    * MIRROR — if the rate moves there, move it here in the same change.
@@ -178,7 +184,23 @@ export const DELIVERY = {
    * the mirror note above: this number reaches customers, so it gets checked
    * against the engine, not copied from whatever the nearest page happens to say.
    */
-  feeFlatUnder50Usd: 199,
+  /**
+   * The LOWEST in-range delivery price, assembly included (Jett, 2026-12-10).
+   * MIRROR of DeliverDeskBackEnd/utils/deliveryPricing.js PRICING.floor: the
+   * in-range price is a drive-time tier from the nearest of our locations
+   * ($79 floor, $89 / $119 / $169 / $219 / $289 at 5 / 15 / 30 / 45 / 60 min),
+   * and checkout charges exactly the slot price /storefront/check-availability
+   * returns. If the floor moves there, move it here in the same change.
+   *
+   * ⚠ Until 2026-12-10 this was `feeFlatUnder50Usd: 199` and the site said
+   * "$199 flat within 50 miles" / "Starting at $199". That was never what
+   * checkout charged inside the range — $199 is roughly where the OUT-OF-RANGE
+   * estimate starts. It quoted most local shoppers a price above what they
+   * would actually pay.
+   */
+  feeFromUsd: 79,
+  /** Out-of-range estimate starts here: $2/round-trip mile from 50 miles. */
+  outOfRangeFromUsd: 200,
   feeMaxQuotedUsd: 400,
   quotedMaxMiles: 100,
   /**
@@ -242,8 +264,8 @@ export const DELIVERY = {
 export const TRUST_POINTS = [
   {
     icon: '🚚',
-    text: `White-glove in-home delivery in ${DELIVERY.inStockBusinessDays} business days — priced at checkout`,
-    textNotInStock: 'White-glove in-home delivery once it arrives — priced at checkout',
+    text: `White-glove delivery and assembly in ${DELIVERY.inStockBusinessDays} business days — priced at checkout`,
+    textNotInStock: 'White-glove delivery and assembly once it arrives — priced at checkout',
   },
   { icon: '🏬', text: 'Warehouse pickup — available free' },
   { icon: '🏷', text: `Price match — any competitor within ${PRICE_MATCH.radiusMiles} miles, ${PRICE_MATCH.withinDays} days` },
