@@ -1,0 +1,36 @@
+# Security scanning required by the Change Management Policy (sections 8.1-8.3):
+# static analysis (Semgrep) and dependency vulnerability audit (npm audit) on
+# every push and pull request, plus a weekly run so newly published advisories
+# surface even in weeks with no commits. Results are in the Actions tab.
+name: Security scan
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-analysis:
+    name: Static analysis (Semgrep)
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep scan
+        run: semgrep scan --config p/default --metrics=off --exclude node_modules --severity ERROR --error
+
+  dependency-audit:
+    name: Dependency audit (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high

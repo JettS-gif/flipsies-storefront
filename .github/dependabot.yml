@@ -1,0 +1,11 @@
+# Software composition analysis: Dependabot raises a pull request for any
+# dependency with a published security advisory. Routine version-bump PRs are
+# switched off (limit 0) so only security fixes arrive. Dependabot alerts and
+# security updates must also be enabled in the repository's Security settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
