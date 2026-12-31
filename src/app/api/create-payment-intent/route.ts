@@ -45,6 +45,8 @@ interface RequestBody {
     time_window?: string;
     /** "Pay now, call me to schedule" — no slot, no delivery fee today. */
     schedule_by_call?: boolean;
+    /** Flat-rate freight. The backend re-checks it and sets the fee. */
+    freight?: boolean;
   };
   delivery_fee?: number;
   /** Opaque first-party visitor id. Optional: a shopper with storage disabled
@@ -156,6 +158,8 @@ export async function POST(req: Request) {
       invoice_number: order.invoice_number,
       invoice_id: order.invoice_id,
       total,
+      subtotal: order.subtotal,
+      delivery_fee: order.delivery_fee,
       taxRate: order.tax_rate,
       jurisdiction: order.tax_jurisdiction,
       // The backend kept no slot (it failed a scheduling rule, or the shopper

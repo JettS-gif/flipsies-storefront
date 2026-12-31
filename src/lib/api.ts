@@ -493,13 +493,15 @@ export const api = {
    * (found 2026-07-31). The backend resolves the fabric's child product
    * read-only and reads ITS stock. Omitting this keeps the old behaviour.
    */
-  checkAvailability: (address: string, productIds?: string[], fabricPairs?: string[], visitorId?: string) => {
+  checkAvailability: (address: string, productIds?: string[], fabricPairs?: string[], visitorId?: string, cart?: string) => {
     const qs = new URLSearchParams({ address });
     if (productIds?.length) qs.set('product_ids', productIds.join(','));
     if (fabricPairs?.length) qs.set('fabric_pairs', fabricPairs.join(','));
     // Joins the backend's record of this answer (range, ZIP, distance) to the
     // visit — that record is how the checkout drop gets diagnosed.
     if (visitorId) qs.set('visitor_id', visitorId);
+    // The cart with quantities, so a far address can get a bookable flat freight rate.
+    if (cart) qs.set('cart', cart);
     return request<CheckAvailabilityResponse>(
       'GET',
       `/storefront/check-availability?${qs.toString()}`,
@@ -739,7 +741,11 @@ export interface AvailableSlot {
 
 export type CheckAvailabilityResponse =
   | { status: 'in_range'; slots: AvailableSlot[]; lead_hours: number }
-  | { status: 'out_of_range'; distance_miles: number; store_phone: string; message: string }
+  | { status: 'out_of_range'; distance_miles: number; store_phone: string; message: string;
+      /** Why this cart got no flat freight rate (checkout only). */
+      freight_reason?: string }
+  /** Past our trucks, and this cart ships at a flat rate the shopper can pay now. */
+  | { status: 'freight'; distance_miles: number; delivery_fee: number; store_phone: string; message: string }
   /**
    * Past the 50-mile range but inside the freight threshold, so the sale can
    * still happen: the backend quotes $2 per mile of round-trip travel and we

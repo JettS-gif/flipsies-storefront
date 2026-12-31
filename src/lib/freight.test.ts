@@ -1,18 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { freightEstimate } from './freight';
+import { describe, it, expect } from 'vitest';
+import { freightCartParam, freightFee } from './freight';
 
-describe('freightEstimate', () => {
-  it('quotes the under-500 band just past our own trucks', () => {
-    expect(freightEstimate(101)).toBe('$250–$300');
-    expect(freightEstimate(499)).toBe('$250–$300');
+describe('freight', () => {
+  it('charges a flat fee by distance', () => {
+    expect([101, 499, 500, 1000].map(freightFee)).toEqual([300, 300, 350, 350]);
   });
-  it('quotes the 500-1,000 band', () => {
-    expect(freightEstimate(500)).toBe('about $350');
-    expect(freightEstimate(1000)).toBe('about $350');
+  it('has no flat fee inside our own range, past 1,000 miles, or with no distance', () => {
+    for (const m of [50, 100, 1001, NaN, null, undefined]) expect(freightFee(m)).toBeNull();
   });
-  it('never puts a number on what we price by hand or deliver ourselves', () => {
-    for (const m of [0, 50, 100, 1001, 2600, NaN, null, undefined]) {
-      expect(freightEstimate(m)).toBeNull();
-    }
+  it('sends products and sets, and nothing when a fabric is being made to order', () => {
+    expect(freightCartParam([{ product_id: 'a', qty: 2 }, { package_id: 'b', qty: 1 }])).toBe('p:a:2,k:b:1');
+    expect(freightCartParam([{ product_id: 'a', fabric_id: 'f', qty: 1 }])).toBeUndefined();
+    expect(freightCartParam([])).toBeUndefined();
   });
 });

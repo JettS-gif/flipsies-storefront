@@ -13,8 +13,9 @@
 //
 // Two deliberate restraints in the copy:
 //
-//   1. The rate is an ESTIMATE by distance (lib/freight), never a price; the
-//      exact figure comes from the store. Past 1,000 miles there is no number.
+//   1. A cart that qualifies for flat-rate freight never gets here; it books at
+//      checkout. This is for the rest, so it says why, and only names the flat
+//      fee when adding to the cart would earn it.
 //   2. "Usually about a week" is an ESTIMATE, not a promise (Jett: "I don't
 //      think it should be a guarantee but it's a solid estimate"). A retailer
 //      whose About page promises no fake sales does not get to invent a
@@ -23,7 +24,7 @@
 
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { freightEstimate, FREIGHT_MAX_ESTIMATE_MILES } from '@/lib/freight';
+import { freightFee, FREIGHT_MAX_MILES, FREIGHT_MIN_MERCHANDISE } from '@/lib/freight';
 
 export interface ShippingQuoteCartLine {
   sku?: string;
@@ -47,6 +48,8 @@ interface Props {
   };
   cart?: ShippingQuoteCartLine[];
   cartTotal?: number;
+  /** The backend's reason this cart has no flat freight rate. */
+  reason?: string;
 }
 
 export default function ShippingQuoteRequest({
@@ -55,6 +58,7 @@ export default function ShippingQuoteRequest({
   defaults = {},
   cart = [],
   cartTotal,
+  reason,
 }: Props) {
   const [name, setName]   = useState(defaults.name  ?? '');
   const [email, setEmail] = useState(defaults.email ?? '');
@@ -64,12 +68,12 @@ export default function ShippingQuoteRequest({
   const [sent, setSent]       = useState(false);
   const [error, setError]     = useState<string | null>(null);
 
-  const far = distanceMiles != null && distanceMiles > FREIGHT_MAX_ESTIMATE_MILES;
-  const estimate = freightEstimate(distanceMiles);
+  const far = distanceMiles != null && distanceMiles > FREIGHT_MAX_MILES;
+  const fee = freightFee(distanceMiles);
+  const short = reason === 'below_minimum' && cartTotal != null ? FREIGHT_MIN_MERCHANDISE - cartTotal : 0;
   const tel = storePhone.replace(/\D/g, '');
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit() {
     if (!email.trim() && !phone.trim()) {
       setError('Add an email address or a phone number so we can send the quote.');
       return;
@@ -137,12 +141,12 @@ export default function ShippingQuoteRequest({
         )}
       </p>
 
-      {estimate ? (
+      {fee && short > 0 ? (
         <p className="text-brand-charcoal-light mb-4">
-          Freight for furniture to your area usually runs{' '}
-          <span className="font-semibold text-brand-charcoal">{estimate}</span>, often about the same
-          for one piece or a few. That’s an estimate, and small accessories ship separately at a
-          different price. Send the request or call us for your exact rate.
+          Freight to your area is a flat{' '}
+          <span className="font-semibold text-brand-charcoal">${fee}</span> on orders of
+          ${FREIGHT_MIN_MERCHANDISE} or more. Add ${short.toFixed(2)} to your cart and you can book it
+          online now, or send the request and we’ll quote this order as it is.
         </p>
       ) : (
         <p className="text-brand-charcoal-light mb-4">
@@ -156,7 +160,8 @@ export default function ShippingQuoteRequest({
         delivery.
       </p>
 
-      <form onSubmit={submit} className="space-y-3">
+      {/* Not a <form>: this renders inside the checkout form, and a nested form is invalid. */}
+      <div className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <input
             type="text" value={name} onChange={e => setName(e.target.value)}
@@ -185,7 +190,8 @@ export default function ShippingQuoteRequest({
 
         <div className="flex flex-wrap items-center gap-3">
           <button
-            type="submit" disabled={sending}
+            type="button"
+            onClick={submit} disabled={sending}
             className="btn-brand text-base px-6 py-2.5 disabled:opacity-60"
           >
             {sending ? 'Sending…' : 'Request a shipping quote'}
@@ -194,7 +200,7 @@ export default function ShippingQuoteRequest({
             or call {storePhone}
           </a>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

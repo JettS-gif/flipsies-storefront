@@ -14,7 +14,7 @@
 //      success is "Browse products to buy", which funnels them into
 //      the real cart + checkout flow.
 //   3. Does not block out-of-range customers — it captures their info
-//      and shows a freight estimate with the store's number. Those leads are
+//      and shows the flat freight rate with the store's number. Those leads are
 //      high-value because the office can arrange third-party shipping
 //      or other options that a self-service checkout can't.
 
@@ -50,7 +50,7 @@ function hasUsZip(address: string): boolean {
 import { useState, type FormEvent } from 'react';
 import { api, type LeadCaptureResponse, type AvailableSlot } from '@/lib/api';
 import { trackEvent } from '@/lib/analytics';
-import { freightEstimate } from '@/lib/freight';
+import { freightFee, FREIGHT_MIN_MERCHANDISE } from '@/lib/freight';
 import Link from 'next/link';
 
 function formatDayLabel(dateStr: string): string {
@@ -183,7 +183,7 @@ export default function CheckDelivery({
             {blurb ?? (
               <>
                 Enter your address and we&apos;ll show you available delivery dates and pricing.
-                Outside our standard range? We&apos;ll show you a freight estimate.
+                Outside our standard range? We&apos;ll show you what freight costs.
               </>
             )}
           </p>
@@ -361,7 +361,7 @@ export default function CheckDelivery({
 
   // ── out_of_range: still captured, friendly message ─────────────────
   if (availability.status === 'out_of_range') {
-    const estimate = freightEstimate(availability.distance_miles);
+    const fee = freightFee(availability.distance_miles);
     return (
       <div className="bg-white rounded-2xl border-2 border-brand-yellow p-6 sm:p-8 shadow-sm max-w-3xl mx-auto">
         <div className="flex items-start gap-3 mb-4">
@@ -378,9 +378,9 @@ export default function CheckDelivery({
           </div>
         </div>
         <div className="rounded-lg bg-brand-warm-gray px-4 py-4 text-sm text-brand-charcoal mb-2">
-          {estimate ? (
+          {fee ? (
             <p className="mb-2">
-              We can ship it. Freight for furniture to your area usually runs <strong>{estimate}</strong>, often about the same for one piece or a few. That&apos;s an estimate, and small accessories ship separately at a different price.
+              We can ship it. Freight to your area is a flat <strong>${fee}</strong> on in-stock furniture orders of ${FREIGHT_MIN_MERCHANDISE} or more, whether it&apos;s one piece or a few. Add what you like to your cart and book it at checkout.
             </p>
           ) : (
             <p className="mb-2">
@@ -391,7 +391,7 @@ export default function CheckDelivery({
             Freight comes to your door. Bringing it inside and setting it up are only part of our local delivery.
           </p>
           <p>
-            For your exact rate, call us at{' '}
+            For smaller, larger or made-to-order orders, or any questions, call us at{' '}
             <a href={`tel:${availability.store_phone.replace(/\D/g, '')}`} className="font-semibold text-brand-yellow-dark underline">
               {availability.store_phone}
             </a>

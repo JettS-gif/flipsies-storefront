@@ -81,8 +81,10 @@ export default function TermsPage() {
           <h2 className="text-lg font-semibold text-brand-charcoal mt-8 mb-2">4. Delivery and Pickup</h2>
           <p>
             We deliver in-house within 50 miles of our Irondale
-            warehouse. Beyond that range, we can sometimes arrange
-            third-party freight — call us to discuss. Delivery windows
+            warehouse, and up to 100 miles for a fee based on distance.
+            Beyond that, we ship by third-party freight, which comes to
+            your door only and does not include inside placement or
+            assembly. Delivery windows
             are estimates; we&apos;ll keep you posted by SMS or phone
             and refund any unused delivery fee if we can&apos;t complete
             the delivery in the agreed window.

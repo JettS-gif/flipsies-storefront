@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { pageMetadata } from '@/lib/site';
 import { DELIVERY } from '@/lib/policy';
-import { freightEstimate } from '@/lib/freight';
+import { FREIGHT_FEE_UNDER_500, FREIGHT_FEE_500_PLUS, FREIGHT_MIN_MERCHANDISE } from '@/lib/freight';
 
 export const metadata = pageMetadata({
   title: 'Delivery Information',
@@ -54,10 +54,10 @@ export default function DeliveryPage() {
               Beyond about 50 miles of our Irondale warehouse it is estimated by distance, from{' '}
               <span className="font-semibold">${DELIVERY.outOfRangeFromUsd}</span> up to{' '}
               <span className="font-semibold">${DELIVERY.feeMaxQuotedUsd}</span> at{' '}
-              {DELIVERY.quotedMaxMiles} miles. Further out, we ship furniture by freight: usually{' '}
-              {freightEstimate(DELIVERY.quotedMaxMiles + 1)} under 500 miles and {freightEstimate(500)} from 500
-              to 1,000. Those are estimates, so call us for your exact rate. Freight comes
-              to your door; in-home placement and assembly are part of our local delivery only.
+              {DELIVERY.quotedMaxMiles} miles. Further out, in-stock furniture orders of{' '}
+              ${FREIGHT_MIN_MERCHANDISE} or more ship by freight at a flat ${FREIGHT_FEE_UNDER_500} under 500 miles
+              or ${FREIGHT_FEE_500_PLUS} from 500 to 1,000, and you can book it at checkout. For anything else,
+              call us for a rate. Freight comes to your door; in-home placement and assembly are part of our local delivery only.
             </p>
           </div>
         </div>

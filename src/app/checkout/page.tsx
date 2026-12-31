@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart, type CartItem } from '@/context/CartContext';
 import { canContinueFulfillment } from '@/lib/checkoutReadiness';
+import { freightCartParam } from '@/lib/freight';
 import { leadSignature, shouldSendLead } from '@/lib/checkoutLead';
 import { addDaysCT } from '@/lib/ct';
 import { trackEvent } from '@/lib/analytics';
@@ -352,6 +353,9 @@ export default function CheckoutPage() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [total, setTotal] = useState(0);
+  // The server's tax, so the breakdown adds up to the server's total. The 10%
+  // guess it replaces was wrong for every shipped order, which carries no tax.
+  const [serverTax, setServerTax] = useState<number | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [creatingIntent, setCreatingIntent] = useState(false);
   // 409 now_special_order from /store/order: lines the cart showed "In Stock"
@@ -508,6 +512,7 @@ export default function CheckoutPage() {
   // Past 50 miles but inside the freight threshold: the backend has quoted a
   // round-trip estimate, so there is no slot to pick and the sale may proceed.
   const extendedDelivery = availability?.status === 'extended_delivery';
+  const freight = availability?.status === 'freight';
 
   // SINGLE SOURCE for "may this cart continue to payment" — the submit handler
   // and the button's `disabled` prop both read this. The rule itself lives in
@@ -516,7 +521,8 @@ export default function CheckoutPage() {
     fulfillmentType,
     hasSelectedSlot:   !!selectedSlot,
     deliveryOnArrival,
-    extendedDelivery,
+    // Freight is the same shape: a real fee, and no slot to pick.
+    extendedDelivery:  extendedDelivery || freight,
     // The order still needs an address to tax and to call about.
     scheduleByCall:    scheduleByCall && addressComplete,
     hasPickupStore:    !!pickupStore,
@@ -582,7 +588,9 @@ export default function CheckoutPage() {
       const fabricPairs = items
         .filter(i => i.product_id && i.fabric_id)
         .map(i => `${i.product_id}:${i.fabric_id}`);
-      const resp = await api.checkAvailability(trimmed, productIds, fabricPairs, visitorId());
+      const resp = await api.checkAvailability(
+        trimmed, productIds, fabricPairs, visitorId(), freightCartParam(items),
+      );
       setAvailability(resp);
     } catch (err) {
       console.error('[checkout] check-availability failed:', err);
@@ -710,6 +718,7 @@ export default function CheckoutPage() {
               time_window: selectedSlot.time_label,
             } : {}),
             ...(fulfillmentType === 'delivery' && scheduleByCall ? { schedule_by_call: true } : {}),
+            ...(fulfillmentType === 'delivery' && freight ? { freight: true } : {}),
             ...(fulfillmentType === 'pickup' && pickupDate ? {
               date:        pickupDate,
               time_window: pickupTime,
@@ -734,7 +743,7 @@ export default function CheckoutPage() {
           delivery_fee:
             fulfillmentType !== 'delivery' || scheduleByCall ? 0
               : selectedSlot ? selectedSlot.price
-              : extendedDelivery && availability?.status === 'extended_delivery'
+              : availability?.status === 'extended_delivery' || availability?.status === 'freight'
                 ? availability.delivery_fee
                 : 0,
           // First-party attribution: carries this browser's visitor id onto the
@@ -762,6 +771,8 @@ export default function CheckoutPage() {
       setClientSecret(data.clientSecret);
       setInvoiceNumber(data.invoice_number);
       setTotal(data.total);
+      const tax = Number(data.total) - Number(data.subtotal) - Number(data.delivery_fee);
+      setServerTax(Number.isFinite(tax) ? Math.max(0, Math.round(tax * 100) / 100) : null);
       setServerScheduledByCall(data.schedule_by_call === true);
       // Stash the GA4 purchase payload now, while the cart is still
       // populated and we hold the authoritative backend total — it must
@@ -792,7 +803,6 @@ export default function CheckoutPage() {
 
   const taxRate = 0.10;
   const estimatedTax = subtotal * taxRate;
-  const estimatedTotal = subtotal + estimatedTax;
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
@@ -969,7 +979,8 @@ export default function CheckoutPage() {
                 </div>
 
                 <p className="text-xs text-brand-charcoal-light mt-1">
-                  We need at least 48 hours notice. Delivery is limited to addresses within 50 miles of Irondale.
+                  We need at least 48 hours notice. Our own trucks cover about 100 miles around Irondale;
+                  further out, we ship by freight.
                 </p>
               </div>
 
@@ -1090,6 +1101,31 @@ export default function CheckoutPage() {
                 </div>
               )}
 
+              {/* ── freight: past our trucks, flat rate, book now ─────── */}
+              {availability?.status === 'freight' && (
+                <div className="rounded-lg border-2 border-brand-yellow bg-brand-yellow-light px-4 py-5 text-sm">
+                  <p className="font-semibold text-brand-charcoal mb-2">
+                    We&apos;ll ship it to your door for ${availability.delivery_fee}
+                  </p>
+                  <p className="text-brand-charcoal-light mb-3">
+                    You&apos;re about {availability.distance_miles} miles from our showrooms, so your order
+                    goes by freight at one flat price, included in your total. It usually takes about a
+                    week. That&apos;s typical, not a guarantee.
+                  </p>
+                  <p className="text-brand-charcoal-light">
+                    Freight comes to your door. Bringing it inside and setting it up are only part of our
+                    local delivery. Questions first? Call{' '}
+                    <a
+                      href={`tel:${availability.store_phone.replace(/\D/g, '')}`}
+                      className="font-semibold underline"
+                    >
+                      {availability.store_phone}
+                    </a>
+                    .
+                  </p>
+                </div>
+              )}
+
               {/* ── out_of_range: past our trucks, but we ship ──────────
                   Was a dead end that said "give us a call" and stopped. The
                   business ships — three orders went to TX, MO and DE in
@@ -1108,6 +1144,7 @@ export default function CheckoutPage() {
                     sku: i.sku, name: i.name, qty: i.qty, unit_price: i.price,
                   }))}
                   cartTotal={subtotal}
+                  reason={availability.freight_reason}
                 />
               )}
 
@@ -1193,7 +1230,7 @@ export default function CheckoutPage() {
                   or the check itself failing — except where the cart already
                   has its own no-slot answer (made-to-order, extended range) or
                   needs a freight quote rather than local delivery. */}
-              {addressComplete && !deliveryOnArrival && !extendedDelivery
+              {addressComplete && !deliveryOnArrival && !extendedDelivery && !freight
                 && availability?.status !== 'out_of_range' && (
                 <button
                   type="button"
@@ -1419,6 +1456,12 @@ export default function CheckoutPage() {
                 <span>${availability.delivery_fee.toFixed(2)}</span>
               </div>
             )}
+            {availability?.status === 'freight' && fulfillmentType === 'delivery' && !serverScheduledByCall && (
+              <div className="flex justify-between text-sm mb-1">
+                <span className="text-brand-charcoal-light">Freight to your door</span>
+                <span>${availability.delivery_fee.toFixed(2)}</span>
+              </div>
+            )}
             {/* Made-to-order: no fee is charged now, but say so rather than
                 silently omitting the line — an absent delivery row on a
                 delivery order reads as "delivery is free", which it isn't. */}
@@ -1446,7 +1489,9 @@ export default function CheckoutPage() {
                 )}
                 {serverScheduledByCall && !scheduleByCall && (
                   <p className="text-xs text-brand-charcoal bg-brand-yellow-light border border-brand-yellow rounded px-3 py-2 my-2">
-                    {fulfillmentType === 'delivery'
+                    {freight && fulfillmentType === 'delivery'
+                      ? 'We couldn’t confirm the freight rate for this order, so there’s no shipping charge today. Your order is still placed — we’ll call you to arrange shipping and quote it.'
+                      : fulfillmentType === 'delivery'
                       ? 'The time you picked is no longer available, so there’s no delivery charge today. Your order is still placed — we’ll call you to book a time and quote delivery.'
                       : 'The pickup time you picked is too soon for us to have it ready. Your order is still placed — we’ll call you to set a pickup time.'}
                   </p>
@@ -1455,7 +1500,7 @@ export default function CheckoutPage() {
             )}
             <div className="flex justify-between text-sm mb-1">
               <span className="text-brand-charcoal-light">Tax</span>
-              <span>${estimatedTax.toFixed(2)}</span>
+              <span>${(serverTax ?? estimatedTax).toFixed(2)}</span>
             </div>
             <div className="flex justify-between font-semibold text-brand-charcoal border-t border-brand-border pt-2 mt-2">
               <span>Total</span>
