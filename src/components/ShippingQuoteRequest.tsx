@@ -13,8 +13,8 @@
 //
 // Two deliberate restraints in the copy:
 //
-//   1. No published rate. Freight ran 23-39% of ticket across the three real
-//      shipments — too variable to post a number we would then have to defend.
+//   1. The rate is an ESTIMATE by distance (lib/freight), never a price; the
+//      exact figure comes from the store. Past 1,000 miles there is no number.
 //   2. "Usually about a week" is an ESTIMATE, not a promise (Jett: "I don't
 //      think it should be a guarantee but it's a solid estimate"). A retailer
 //      whose About page promises no fake sales does not get to invent a
@@ -23,8 +23,7 @@
 
 import { useState } from 'react';
 import { api } from '@/lib/api';
-
-const ECONOMIC_MILES = 1000;
+import { freightEstimate, FREIGHT_MAX_ESTIMATE_MILES } from '@/lib/freight';
 
 export interface ShippingQuoteCartLine {
   sku?: string;
@@ -65,7 +64,8 @@ export default function ShippingQuoteRequest({
   const [sent, setSent]       = useState(false);
   const [error, setError]     = useState<string | null>(null);
 
-  const far = distanceMiles != null && distanceMiles > ECONOMIC_MILES;
+  const far = distanceMiles != null && distanceMiles > FREIGHT_MAX_ESTIMATE_MILES;
+  const estimate = freightEstimate(distanceMiles);
   const tel = storePhone.replace(/\D/g, '');
 
   async function submit(e: React.FormEvent) {
@@ -137,9 +137,23 @@ export default function ShippingQuoteRequest({
         )}
       </p>
 
+      {estimate ? (
+        <p className="text-brand-charcoal-light mb-4">
+          Freight for furniture to your area usually runs{' '}
+          <span className="font-semibold text-brand-charcoal">{estimate}</span>, often about the same
+          for one piece or a few. That’s an estimate, and small accessories ship separately at a
+          different price. Send the request or call us for your exact rate.
+        </p>
+      ) : (
+        <p className="text-brand-charcoal-light mb-4">
+          Freight depends on size and where it’s going, so we quote it rather than guess.
+          Tell us where to send it and we’ll come back with a real number.
+        </p>
+      )}
+
       <p className="text-brand-charcoal-light mb-4">
-        Freight depends on size, weight and where it’s going, so we quote it rather than guess.
-        Tell us where to send it and we’ll come back with a real number.
+        Freight comes to your door. Bringing it inside and setting it up are only part of our local
+        delivery.
       </p>
 
       <form onSubmit={submit} className="space-y-3">
