@@ -11,7 +11,6 @@
 // with a printed sign: keep BED_DEALS_ANCHOR stable.
 
 import { fetchPackages, type StorefrontPackage } from './packages';
-import { isCallForPrice } from './callForPrice';
 
 export const BED_DEALS_ANCHOR = 'beds';
 
@@ -19,10 +18,8 @@ const NAME = /^Complete (Queen|King) Bed\b/;
 // Base bundle "UBF-23GYQ-COMPLETE"; mattress-ladder steps add a code: "…-COMPLETE-D10".
 const SKU = /^(.*)-COMPLETE(?:-[A-Z0-9]+)?$/i;
 
-// A call-for-price step (an MLily mattress, Jett 2026-12-31) cannot show its price, so it
-// never joins a ladder: the bed's deal starts at its first priced mattress.
-export function isCompleteBed(p: Pick<StorefrontPackage, 'name' | 'sku' | 'call_for_price'>): boolean {
-  return !isCallForPrice(p) && NAME.test(p.name || '') && SKU.test(p.sku || '');
+export function isCompleteBed(p: Pick<StorefrontPackage, 'name' | 'sku'>): boolean {
+  return NAME.test(p.name || '') && SKU.test(p.sku || '');
 }
 
 /** Bundles for the same bed share this key; one key = one mattress ladder. */

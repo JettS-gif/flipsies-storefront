@@ -34,6 +34,7 @@ export interface PackageItem {
   category: string | null;
   type: string | null;
   retail_price: number | null;
+  /** An MLily piece: its own price is withheld online, the bundle's is not (lib/callForPrice.ts). */
   call_for_price?: boolean;
   images: string[] | null;
   qty: number;
@@ -50,8 +51,6 @@ export interface StorefrontPackage {
   description: string | null;
   kind?: 'package' | 'composite';
   price: number;
-  /** Holds a call-for-price piece (lib/callForPrice.ts); price then arrives null. */
-  call_for_price?: boolean;
   images: string[];
   /** Sum of component retail x qty — computed server-side, never stored. */
   compare_at_price: number;

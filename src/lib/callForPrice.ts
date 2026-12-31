@@ -1,8 +1,9 @@
 // Call-for-price (Jett 2026-12-31): MLily sets minimum advertised prices that do not match ours,
-// so the website must not show a price for its products, or for a deal that contains one. The
-// backend strips the price from every public read (DeliverDeskBackEnd utils/callForPrice.js) and
-// flags the item `call_for_price: true`; web checkout refuses it. This file is the one place the
-// storefront asks the question, so a card, a PDP and a deal cannot disagree.
+// so the website must not show a price for its products. The backend strips the price from every
+// public read (DeliverDeskBackEnd utils/callForPrice.js) and flags the item `call_for_price: true`;
+// web checkout refuses it on its own. A bundle containing one keeps its own price and sells (Jett,
+// same day: "Exempt the bundles" — the $499 complete-bed promo is bed + MLily Dreamer). This file
+// is the one place the storefront asks the question, so a card and a PDP cannot disagree.
 
 export const CALL_FOR_PRICE_LABEL = 'Call for our price';
 
