@@ -1,6 +1,7 @@
 import Link from '@/components/HoverPrefetchLink';
 import type { Product } from '@/lib/api';
 import ProductCardImage from '@/components/ProductCardImage';
+import { isCallForPrice, CALL_FOR_PRICE_LABEL } from '@/lib/callForPrice';
 
 export default function ProductCard({ product }: { product: Product }) {
   const p = product;
@@ -121,7 +122,7 @@ export default function ProductCard({ product }: { product: Product }) {
         )}
         <div className="mt-3 flex items-baseline gap-2">
           <span className="text-lg font-bold text-brand-charcoal">
-            ${Number(p.retail_price).toFixed(2)}
+            {isCallForPrice(p) ? CALL_FOR_PRICE_LABEL : `$${Number(p.retail_price).toFixed(2)}`}
           </span>
         </div>
       </div>

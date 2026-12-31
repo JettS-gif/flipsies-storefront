@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import JsonLd from '@/components/JsonLd';
 import AddPackageToCartButton from '@/components/AddPackageToCartButton';
+import CallForPrice from '@/components/CallForPrice';
+import { isCallForPrice } from '@/lib/callForPrice';
 import { fetchPackage } from '@/lib/packages';
 import { fetchLadder } from '@/lib/bedDeals';
 import MattressPicker from '@/components/MattressPicker';
@@ -28,8 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const pkg = await getPackage(id);
   if (!pkg) return { title: 'Set Not Found', robots: { index: false, follow: false } };
   const description =
-    `${pkg.name} — ${money(pkg.price)} at ${SITE_NAME}` +
-    (pkg.savings > 0 ? `, saving ${money(pkg.savings)} over buying the pieces separately.` : '.');
+    (isCallForPrice(pkg) ? `${pkg.name} at ${SITE_NAME}. Call a showroom for our price.` : `${pkg.name} — ${money(pkg.price)} at ${SITE_NAME}`) +
+    (isCallForPrice(pkg) ? '' : pkg.savings > 0 ? `, saving ${money(pkg.savings)} over buying the pieces separately.` : '.');
   const path = `/package/${id}`;
   return {
     title: pkg.name,
@@ -82,7 +84,8 @@ export default async function PackagePage({ params }: Props) {
     ...(absImages.length ? { image: absImages } : {}),
     ...(pkgDesc ? { description: pkgDesc } : {}),
     ...(pkg.category ? { category: pkg.category } : {}),
-    offers: {
+    // No Offer for a call-for-price set: it would publish the forbidden price (lib/callForPrice.ts).
+    ...(isCallForPrice(pkg) ? {} : { offers: {
       '@type': 'Offer',
       url,
       priceCurrency: 'USD',
@@ -90,7 +93,7 @@ export default async function PackagePage({ params }: Props) {
       availability: pkg.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': `${SITE_URL}/#organization` },
-    },
+    } }),
     ...(pkg.items.length
       ? {
           isRelatedTo: pkg.items.map((i) => ({
@@ -132,6 +135,7 @@ export default async function PackagePage({ params }: Props) {
             </Link>
           )}
 
+          {isCallForPrice(pkg) ? <CallForPrice /> : (
           <div className="mt-5 flex items-baseline gap-3">
             <span className="text-3xl font-bold text-brand-charcoal">{money(pkg.price)}</span>
             {pkg.compare_at_price > pkg.price && (
@@ -143,12 +147,13 @@ export default async function PackagePage({ params }: Props) {
               </>
             )}
           </div>
+          )}
 
           {/* States what the struck-through number IS. The product-level
               "Compare at" anchor was removed sitewide as Hi-Lo framing; this
               one survives only because it compares against our own a-la-carte
               piece prices, and that has to be said rather than implied. */}
-          {pkg.compare_at_price > pkg.price && (
+          {!isCallForPrice(pkg) && pkg.compare_at_price > pkg.price && (
             <p className="text-xs text-brand-charcoal-light mt-1.5">
               compared with buying the {pkg.item_count} pieces individually
             </p>
@@ -164,13 +169,13 @@ export default async function PackagePage({ params }: Props) {
 
           <MattressPicker current={pkg} ladder={ladder} />
 
-          <AddPackageToCartButton
+          {!isCallForPrice(pkg) && <AddPackageToCartButton
             pkg={{
               id: pkg.id, sku: pkg.sku, name: pkg.name,
               price: pkg.price, images: pkg.images, category: pkg.category,
               in_stock: pkg.in_stock,
             }}
-          />
+          />}
 
           <div className="mt-8">
             <h2 className="text-sm font-semibold text-brand-charcoal mb-3">
@@ -198,7 +203,7 @@ export default async function PackagePage({ params }: Props) {
                     )}
                     <p className="text-xs text-brand-charcoal-light">
                       {i.qty > 1 ? `${i.qty} × ` : ''}
-                      {i.retail_price != null ? money(Number(i.retail_price)) : ''}
+                      {i.retail_price != null && !i.call_for_price ? money(Number(i.retail_price)) : ''}
                       {!i.in_stock && ' · special order'}
                     </p>
                   </div>

@@ -211,6 +211,8 @@ export interface Mechanism {
 export interface Product {
   id: string;
   sku: string;
+  /** Price withheld online (lib/callForPrice.ts); retail_price then arrives null. */
+  call_for_price?: boolean;
   /**
    * The vendor's printed GTIN/UPC, digits only. Null for most of the catalog
    * and that is normal — it records the ones we can prove, it does not assert

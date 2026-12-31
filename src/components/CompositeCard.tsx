@@ -2,6 +2,7 @@ import Link from '@/components/HoverPrefetchLink';
 import type { StorefrontPackage } from '@/lib/packages';
 import ProductCardImage from '@/components/ProductCardImage';
 import { packageHero } from '@/lib/heroImage';
+import { isCallForPrice, CALL_FOR_PRICE_LABEL } from '@/lib/callForPrice';
 
 // A composite is ONE object shipped as several SKUs (a bed = headboard/footboard +
 // rails), and since 2026-12-30 it is that item's only listing — its pieces are off the
@@ -40,7 +41,7 @@ export default function CompositeCard({ pkg }: { pkg: StorefrontPackage }) {
         </h3>
         {subtitle && <p className="text-xs text-brand-charcoal-light mt-1">{subtitle}</p>}
         <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-lg font-bold text-brand-charcoal">${Number(pkg.price).toFixed(2)}</span>
+          <span className="text-lg font-bold text-brand-charcoal">{isCallForPrice(pkg) ? CALL_FOR_PRICE_LABEL : `$${Number(pkg.price).toFixed(2)}`}</span>
         </div>
       </div>
     </Link>

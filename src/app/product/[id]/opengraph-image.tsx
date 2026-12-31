@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { api } from '@/lib/api';
 import { BRAND, SITE_NAME } from '@/lib/site';
+import { isCallForPrice, CALL_FOR_PRICE_LABEL } from '@/lib/callForPrice';
 
 // Per-product social share card: product name + price + availability on a
 // branded frame. We render the catalog facts rather than the remote photo
@@ -19,7 +20,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   try {
     const p = await api.getProduct(id);
     name = [p.collection, p.color].filter(Boolean).join(' — ') || p.name;
-    price = `$${Number(p.retail_price).toFixed(2)}`;
+    price = isCallForPrice(p) ? CALL_FOR_PRICE_LABEL : `$${Number(p.retail_price).toFixed(2)}`;
     inStock = !!p.in_stock;
   } catch {
     // Fall back to a generic branded card.

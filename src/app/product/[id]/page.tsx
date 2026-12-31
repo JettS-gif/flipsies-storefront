@@ -7,6 +7,8 @@ import { landingPath, normalizeProductId, type Landing } from '@/lib/productLand
 import TrackEvent from '@/components/TrackEvent';
 import type { Metadata } from 'next';
 import AddToCartButton from '@/components/AddToCartButton';
+import CallForPrice from '@/components/CallForPrice';
+import { isCallForPrice } from '@/lib/callForPrice';
 import WishlistButton from '@/components/WishlistButton';
 import ProductGallery from '@/components/ProductGallery';
 import ColorSelector from '@/components/ColorSelector';
@@ -113,6 +115,7 @@ export default async function ProductPage({ params }: Props) {
   // is not safe to render unfiltered — see lib/publicDescription.
   const publicDesc = publicDescription(p.description);
   const inStock = p.in_stock;
+  const callForPrice = isCallForPrice(p);
 
   const details = [
     p.type && { label: 'Type', value: p.type },
@@ -198,7 +201,9 @@ export default async function ProductPage({ params }: Props) {
     // Parsed out of the free-text `dimensions` string that 43% of the catalog
     // carries; blank axes are omitted rather than guessed.
     ...dimensionSchema(p.dimensions),
-    offers: {
+    // No Offer for a call-for-price item: an Offer needs a price, and publishing one is exactly
+    // what the vendor forbids. Google treats a Product without an Offer as non-shoppable.
+    ...(callForPrice ? {} : { offers: {
       '@type': 'Offer',
       url: productUrl,
       priceCurrency: 'USD',
@@ -209,7 +214,7 @@ export default async function ProductPage({ params }: Props) {
       seller: { '@id': `${SITE_URL}/#organization` },
       ...(shippingDetailsSchema(!!inStock) ?? {}),
       ...merchantReturnPolicySchema(!!p.clearance),
-    },
+    } }),
   };
 
   const breadcrumbLd = {
@@ -299,17 +304,22 @@ export default async function ProductPage({ params }: Props) {
             </Link>
           )}
 
-          {/* Price */}
-          <div className="mt-6 flex items-baseline gap-3">
-            <span className="text-3xl font-bold text-brand-charcoal">
-              ${Number(p.retail_price).toFixed(2)}
-            </span>
-          </div>
+          {/* Price — or, for a vendor whose advertised-price rules don't match ours
+              (lib/callForPrice.ts), the call block in its place. */}
+          {callForPrice ? (
+            <CallForPrice />
+          ) : (
+            <div className="mt-6 flex items-baseline gap-3">
+              <span className="text-3xl font-bold text-brand-charcoal">
+                ${Number(p.retail_price).toFixed(2)}
+              </span>
+            </div>
+          )}
 
           {/* 12-month monthly estimate — the Synchrony everyday program, a
               deferred-interest offer, so the Reg Z disclosure sits right under it
               (lib/financing.ts). */}
-          {financeMonthly(Number(p.retail_price)) != null && (
+          {!callForPrice && financeMonthly(Number(p.retail_price)) != null && (
             <div className="mt-2 text-sm text-brand-charcoal-light">
               <p>
                 or about{" "}
@@ -366,7 +376,7 @@ export default async function ProductPage({ params }: Props) {
 
           {/* CTA Buttons */}
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
-            <AddToCartButton product={{
+            {!callForPrice && <AddToCartButton product={{
               id: p.id,
               sku: p.sku,
               name: p.name,
@@ -380,7 +390,7 @@ export default async function ProductPage({ params }: Props) {
               // being discovered at the delivery step.
               in_stock: inStock,
               lead_label: leadLabel,
-            }} />
+            }} />}
             <WishlistButton productId={p.id} />
             <Link href="/locations" className="btn-outline text-base px-8 py-3 text-center">
               Visit Showroom

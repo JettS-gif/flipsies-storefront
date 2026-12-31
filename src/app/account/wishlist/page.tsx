@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { money } from '@/lib/orderLabels';
+import { isCallForPrice, CALL_FOR_PRICE_LABEL } from '@/lib/callForPrice';
 import CatalogImage from '@/components/CatalogImage';
 import {
   isSignedIn,
@@ -118,7 +119,7 @@ export default function WishlistPage() {
                   >
                     {displayName(it)}
                   </Link>
-                  <p className="text-sm text-brand-charcoal mt-0.5">{money(it.price)}</p>
+                  <p className="text-sm text-brand-charcoal mt-0.5">{isCallForPrice(it) ? CALL_FOR_PRICE_LABEL : money(it.price)}</p>
                   <p className="text-xs mt-0.5">
                     {!it.available ? (
                       <span className="text-brand-charcoal-light">No longer available</span>
@@ -130,7 +131,7 @@ export default function WishlistPage() {
                   </p>
 
                   <div className="flex items-center gap-3 mt-2">
-                    {it.available && (
+                    {it.available && !isCallForPrice(it) && (
                       <button
                         type="button"
                         onClick={() => addToCart(it)}

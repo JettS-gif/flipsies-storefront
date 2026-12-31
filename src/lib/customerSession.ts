@@ -281,6 +281,8 @@ export interface WishlistItem {
   color: string | null;
   category: string | null;
   price: number;
+  /** Price withheld online (lib/callForPrice.ts); price then arrives null. */
+  call_for_price?: boolean;
   image_url: string | null;
   in_stock: boolean;
   available: boolean;

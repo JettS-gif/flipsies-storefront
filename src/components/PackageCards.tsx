@@ -2,6 +2,7 @@ import Link from '@/components/HoverPrefetchLink';
 import type { StorefrontPackage } from '@/lib/packages';
 import CatalogImage from './CatalogImage';
 import { packageHero } from '@/lib/heroImage';
+import { isCallForPrice, CALL_FOR_PRICE_LABEL } from '@/lib/callForPrice';
 
 const money = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -71,12 +72,12 @@ export default function PackageCards({
                   </h3>
                 </Link>
                 <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="text-base font-bold text-brand-charcoal">{money(p.price)}</span>
+                  <span className="text-base font-bold text-brand-charcoal">{isCallForPrice(p) ? CALL_FOR_PRICE_LABEL : money(p.price)}</span>
                   {/* A struck-through number with no stated basis reads as a
                       Hi-Lo "was" price, which is exactly what came off the
                       product cards. Here it is the sum of our OWN a-la-carte
                       piece prices, so the label has to say so. */}
-                  {p.compare_at_price > p.price && (
+                  {!isCallForPrice(p) && p.compare_at_price > p.price && (
                     <span className="text-xs text-brand-charcoal-light">
                       <span className="line-through">{money(p.compare_at_price)}</span> as pieces
                     </span>

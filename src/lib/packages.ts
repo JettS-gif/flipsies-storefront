@@ -34,6 +34,7 @@ export interface PackageItem {
   category: string | null;
   type: string | null;
   retail_price: number | null;
+  call_for_price?: boolean;
   images: string[] | null;
   qty: number;
   in_stock: boolean;
@@ -49,6 +50,8 @@ export interface StorefrontPackage {
   description: string | null;
   kind?: 'package' | 'composite';
   price: number;
+  /** Holds a call-for-price piece (lib/callForPrice.ts); price then arrives null. */
+  call_for_price?: boolean;
   images: string[];
   /** Sum of component retail x qty — computed server-side, never stored. */
   compare_at_price: number;
