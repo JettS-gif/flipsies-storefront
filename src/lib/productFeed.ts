@@ -159,6 +159,21 @@ export function validGtin(upc?: string | null): string {
   return /^(\d{8}|\d{12,14})$/.test(raw) ? raw : '';
 }
 
+/**
+ * A feed row's source. A composite (lib/compositeFeed.ts) is not a product: its
+ * name is already the title and its page is /package/{id}, so it carries both.
+ * Every other field means what it means on a product.
+ */
+export type FeedItem = Product & { feed_title?: string; feed_path?: string };
+
+export function feedTitle(p: FeedItem): string {
+  return p.feed_title ?? productTitle(p);
+}
+
+export function feedUrl(p: FeedItem): string {
+  return `${SITE_URL}${p.feed_path ?? `/product/${p.id}`}`;
+}
+
 /** Absolute URL for an image path that may already be absolute. */
 export function absUrl(u: string): string {
   return u.startsWith('http') ? u : `${SITE_URL}${u}`;
@@ -235,10 +250,10 @@ export function feedImageUrl(raw: string): string {
  * not after filling a cart. Matches the addressRegion: 'AL' already published
  * in shippingDetailsSchema().
  */
-export function feedDescription(p: Product): string {
+export function feedDescription(p: FeedItem): string {
   const parts: string[] = [];
   const real = publicDescription(p.description);
-  parts.push(real || productTitle(p));
+  parts.push(real || feedTitle(p));
 
   if (p.dimensions) parts.push(`Dimensions: ${p.dimensions}.`);
   if (p.size) parts.push(`Size: ${p.size}.`);
@@ -318,16 +333,16 @@ export function isFeedEligible(p: Product): boolean {
 }
 
 /** One TSV row, ordered to FEED_COLUMNS. */
-export function feedRow(p: Product): string {
+export function feedRow(p: FeedItem): string {
   const images = (p.images?.length ? p.images : p.image_url ? [p.image_url] : []).map(feedImageUrl);
   const dims = parseDimensions(p.dimensions);
   const variantCount = p.variant_count ?? 1;
 
   const cells: Record<(typeof FEED_COLUMNS)[number], string> = {
     item_id: clean(p.id),
-    title: clean(productTitle(p), CAP.title),
+    title: clean(feedTitle(p), CAP.title),
     description: feedDescription(p),
-    url: `${SITE_URL}/product/${p.id}`,
+    url: feedUrl(p),
     image_url: clean(images[0]),
     // Spec takes these comma-separated. Cap at 9 so one product with a large
     // gallery cannot dominate the row.
@@ -374,7 +389,7 @@ export function feedRow(p: Product): string {
 }
 
 /** The complete feed document: header row plus one row per eligible product. */
-export function buildFeed(products: Product[]): string {
+export function buildFeed(products: FeedItem[]): string {
   const lines = [FEED_COLUMNS.join(SEP)];
   for (const p of products) {
     if (!isFeedEligible(p)) continue;

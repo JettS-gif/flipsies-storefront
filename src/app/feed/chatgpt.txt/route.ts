@@ -1,5 +1,6 @@
 import { fetchAllProducts } from '@/lib/allProducts';
 import { buildFeed } from '@/lib/productFeed';
+import { fetchFeedComposites } from '@/lib/compositeFeed';
 
 // 15 minutes, because that is the cadence OpenAI accepts feed updates at — a
 // longer window would publish stock and price we already know to be stale, and
@@ -19,8 +20,13 @@ export const dynamic = 'force-static';
 // silently withholding 281 priced, imaged, buyable products from every shopping
 // surface while their PDPs stayed live. They list honestly as `backorder`.
 export async function GET() {
-  const products = await fetchAllProducts({ include_never_stock: 1 });
-  const body = buildFeed(products);
+  // Composites ride after the products: a bed whose pieces are unpublished is
+  // listed only as its composite (lib/compositeFeed.ts).
+  const [products, composites] = await Promise.all([
+    fetchAllProducts({ include_never_stock: 1 }),
+    fetchFeedComposites(),
+  ]);
+  const body = buildFeed([...products, ...composites]);
 
   return new Response(body, {
     headers: {

@@ -39,6 +39,7 @@ export interface PackageItem {
   in_stock: boolean;
   /** False when the piece has no product page of its own (a composite's rail). */
   listed?: boolean;
+  vendor?: { name: string } | null;
 }
 
 export interface StorefrontPackage {

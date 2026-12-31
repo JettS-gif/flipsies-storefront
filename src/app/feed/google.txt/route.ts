@@ -1,6 +1,7 @@
 import { fetchAllProducts } from '@/lib/allProducts';
 import { type Product } from '@/lib/api';
 import { buildGoogleFeed } from '@/lib/googleFeed';
+import { fetchFeedComposites } from '@/lib/compositeFeed';
 
 // Google Merchant Center fetches this on a schedule (daily is right for us).
 // Matches the ChatGPT feed's 15-minute revalidate so the two can never be
@@ -23,7 +24,8 @@ async function allProducts(): Promise<Product[]> {
 }
 
 export async function GET() {
-  const body = buildGoogleFeed(await allProducts());
+  const [products, composites] = await Promise.all([allProducts(), fetchFeedComposites()]);
+  const body = buildGoogleFeed([...products, ...composites]);
 
   return new Response(body, {
     headers: {

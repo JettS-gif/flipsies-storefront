@@ -1,6 +1,7 @@
 import { fetchAllProducts } from '@/lib/allProducts';
 import { api } from '@/lib/api';
 import { buildMetaFeed } from '@/lib/metaFeed';
+import { fetchFeedComposites } from '@/lib/compositeFeed';
 
 // Meta Commerce Manager fetches this on a schedule (daily). Same revalidate as
 // the Google feed so the two never serve different prices for one product.
@@ -21,7 +22,12 @@ export async function GET() {
     });
   }
 
-  const body = buildMetaFeed(await fetchAllProducts({ include_never_stock: 1 }), labels);
+  // Products first, so a product keeps its SKU id if a composite's SKU collides with it.
+  const [products, composites] = await Promise.all([
+    fetchAllProducts({ include_never_stock: 1 }),
+    fetchFeedComposites(),
+  ]);
+  const body = buildMetaFeed([...products, ...composites], labels);
   return new Response(body, {
     headers: {
       'Content-Type': 'text/tab-separated-values; charset=utf-8',

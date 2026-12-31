@@ -19,11 +19,11 @@
 // marginal detour cost, not a per-item rate, so there is nothing
 // product-specific to say here.
 
-import type { Product } from '@/lib/api';
-import { SITE_URL } from '@/lib/site';
-import { productTitle } from '@/lib/productTitle';
 import { parseDimensions } from '@/lib/productSchema';
-import { clean, feedImageUrl, feedAvailability, availabilityDate, feedDescription, validGtin, isFeedEligible } from '@/lib/productFeed';
+import {
+  clean, feedImageUrl, feedAvailability, availabilityDate, feedDescription, validGtin, isFeedEligible,
+  feedTitle, feedUrl, type FeedItem,
+} from '@/lib/productFeed';
 
 const SEP = '\t';
 
@@ -74,7 +74,7 @@ export const GOOGLE_FEED_COLUMNS = [
 ] as const;
 
 /** One TSV row, ordered to GOOGLE_FEED_COLUMNS. */
-export function googleRow(p: Product): string {
+export function googleRow(p: FeedItem): string {
   const images = (p.images?.length ? p.images : p.image_url ? [p.image_url] : []).map(feedImageUrl);
   const dims = parseDimensions(p.dimensions);
   // Google wants the unit inline on dimension attributes ("35 in"), unlike the
@@ -83,9 +83,9 @@ export function googleRow(p: Product): string {
 
   const cells: Record<(typeof GOOGLE_FEED_COLUMNS)[number], string> = {
     id: clean(p.id),
-    title: clean(productTitle(p), CAP.title),
+    title: clean(feedTitle(p), CAP.title),
     description: clean(feedDescription(p), CAP.description),
-    link: `${SITE_URL}/product/${p.id}`,
+    link: feedUrl(p),
     image_link: clean(images[0]),
     // Google takes up to 10 extras, comma-separated.
     additional_image_link: images.slice(1, 11).join(','),
@@ -127,7 +127,7 @@ export function googleRow(p: Product): string {
  * number), which IS a valid identifier pair, so declaring `no` would be false
  * and would forfeit the model-level matching that mpn exists to win.
  */
-export function buildGoogleFeed(products: Product[]): string {
+export function buildGoogleFeed(products: FeedItem[]): string {
   const lines = [GOOGLE_FEED_COLUMNS.join(SEP)];
   for (const p of products) {
     if (!isFeedEligible(p)) continue;

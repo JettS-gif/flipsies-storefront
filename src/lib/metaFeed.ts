@@ -10,6 +10,9 @@
 //   best_seller   top models by orders, last 60 days
 //   deal          clearance (final units)
 //
+// A composite's labels are keyed by its package id and read through its pieces
+// (a receipt of the rail is a receipt of the bed); see lib/compositeFeed.ts.
+//
 // internal_label, not custom_label_N: Meta re-reviews an ad for policy every
 // time a custom label changes, and these change daily. internal_label is for
 // exactly that — set filtering without a review. Format is Meta's list syntax:
@@ -18,9 +21,8 @@
 // No sale_price / compare-at column: no strike-through prices online (Jett,
 // 2026-08-05), and a Meta ad is online.
 
-import type { Product } from '@/lib/api';
 import { GOOGLE_FEED_COLUMNS, googleRow } from '@/lib/googleFeed';
-import { isFeedEligible } from '@/lib/productFeed';
+import { isFeedEligible, type FeedItem } from '@/lib/productFeed';
 
 const SEP = '\t';
 const KNOWN_LABELS = new Set(['new_arrival', 'best_seller', 'deal']);
@@ -30,7 +32,7 @@ export const META_EXTRA_COLUMNS = ['internal_label'] as const;
 export type AdLabels = Record<string, string[]>;
 
 /** The internal_label cell for one product: `['a','b']`, or empty. */
-export function labelCell(p: Product, labels: AdLabels): string {
+export function labelCell(p: FeedItem, labels: AdLabels): string {
   const mine = (labels[p.id] || []).filter((l) => KNOWN_LABELS.has(l));
   return mine.length ? `[${mine.map((l) => `'${l}'`).join(',')}]` : '';
 }
@@ -57,7 +59,7 @@ const META_AVAILABILITY: Record<string, string> = { backorder: 'available for or
  * lower-cased ids already emitted; a later collider falls back to its UUID —
  * it loses pixel matching, not its place in the catalog.
  */
-export function metaRow(p: Product, labels: AdLabels, taken: Set<string> = new Set()): string {
+export function metaRow(p: FeedItem, labels: AdLabels, taken: Set<string> = new Set()): string {
   const cells = googleRow(p).split(SEP);
   const sku = cells[MPN_COL];
   if (sku && !taken.has(sku.toLowerCase())) cells[ID_COL] = sku;
@@ -67,7 +69,7 @@ export function metaRow(p: Product, labels: AdLabels, taken: Set<string> = new S
   return [...cells, labelCell(p, labels)].join(SEP);
 }
 
-export function buildMetaFeed(products: Product[], labels: AdLabels): string {
+export function buildMetaFeed(products: FeedItem[], labels: AdLabels): string {
   const lines = [[...GOOGLE_FEED_COLUMNS, ...META_EXTRA_COLUMNS].join(SEP)];
   const taken = new Set<string>();
   for (const p of products) {
