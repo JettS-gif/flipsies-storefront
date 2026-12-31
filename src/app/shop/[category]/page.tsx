@@ -3,6 +3,7 @@ import type { Product } from '@/lib/api';
 import ProductCard from '@/components/ProductCard';
 import CollectionCards from '@/components/CollectionCards';
 import PackageCards from '@/components/PackageCards';
+import CompositeCard from '@/components/CompositeCard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -13,6 +14,7 @@ import Pagination from '@/components/Pagination';
 import { PAGE_SIZE, pageOf, pageCount } from '@/lib/shopFilters';
 import { buildCollectionCards, normColl } from '@/lib/collectionCards';
 import { fetchPackages, type StorefrontPackage } from '@/lib/packages';
+import { splitPackages } from '@/lib/composites';
 
 interface Props {
   params: Promise<{ category: string }>;
@@ -153,7 +155,14 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
     const [prodRes, pkgList] = await Promise.all([
       api.getProducts(productQuery),
-      isRoom ? fetchPackages({ room: label }).catch(() => []) : Promise.resolve([]),
+      // limit: the endpoint pages AFTER filtering, and its default (24) cut Bedroom to 22 of
+      // 102 sets. Category pages take composites only — a bed listed as one object — and
+      // only on page 1, ahead of the paged pieces.
+      isRoom
+        ? fetchPackages({ room: label, limit: 250 }).catch(() => [])
+        : page === 1
+          ? fetchPackages({ kind: 'composite', category: label, limit: 250 }).catch(() => [])
+          : Promise.resolve([]),
     ]);
     products = prodRes.data || [];
     count = prodRes.count || 0;
@@ -165,6 +174,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   // Room pages lead with collections, not pieces: a shopper browsing "Bedroom"
   // wants the set, and 941 individual Living Room tiles is the noise this cuts.
   const packagedCollections = new Set(packages.map((p) => normColl(p.collection)).filter(Boolean));
+  const { sets, composites } = splitPackages(packages);
   const { cards, loose } = isRoom
     ? buildCollectionCards(products, packagedCollections)
     : { cards: [], loose: products };
@@ -214,6 +224,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   if (page > 1 && (isRoom || loose.length === 0)) notFound();
 
   const nothingToShow = loose.length === 0 && cards.length === 0 && packages.length === 0;
+  // A composite counts as a product here: it is the bed, not a bundle of beds.
+  const listedCount = count + composites.length;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -236,9 +248,9 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           {isRoom ? `${label} Furniture` : label}
         </h1>
         <p className="text-brand-charcoal-light mt-1">
-          {isRoom && (cards.length > 0 || packages.length > 0)
-            ? `${cards.length + packages.length} collection${cards.length + packages.length !== 1 ? 's' : ''} · ${count} piece${count !== 1 ? 's' : ''}`
-            : `${count} product${count !== 1 ? 's' : ''}`}
+          {isRoom && (cards.length > 0 || sets.length > 0)
+            ? `${cards.length + sets.length} collection${cards.length + sets.length !== 1 ? 's' : ''} · ${listedCount} piece${listedCount !== 1 ? 's' : ''}`
+            : `${listedCount} product${listedCount !== 1 ? 's' : ''}`}
         </p>
       </div>
 
@@ -287,14 +299,17 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           </div>
 
           {/* Bundles as set cards, not five near-identical piece tiles */}
-          <PackageCards packages={packages} />
+          <PackageCards packages={sets} />
 
           {/* Non-packaged collections collapsed to one card each */}
           <CollectionCards collections={cards} />
 
-          {loose.length > 0 ? (
+          {loose.length > 0 || composites.length > 0 ? (
             <>
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+                {composites.map(c => (
+                  <CompositeCard key={c.id} pkg={c} />
+                ))}
                 {loose.map(p => (
                   <ProductCard key={p.id} product={p} />
                 ))}

@@ -1,4 +1,6 @@
 import { fetchAllProducts } from '@/lib/allProducts';
+import { fetchPackages } from '@/lib/packages';
+import { packageHero } from '@/lib/heroImage';
 import type { MetadataRoute } from 'next';
 import { api } from '@/lib/api';
 import { SITE_URL, SHOWROOMS } from '@/lib/site';
@@ -115,6 +117,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   } catch {
     // Products endpoint down — ship the static + category entries.
+  }
+
+  // Every published package. A composite (a bed sold as one object) is the ONLY page for that
+  // item since its pieces left the site (2026-12-30), and no package had ever been submitted.
+  try {
+    for (const p of await fetchPackages({ limit: 250 })) {
+      if (!packageHero(p)) continue; // same rule as products: an imageless page cannot rank
+      entries.push({
+        url: `${SITE_URL}/package/${p.id}`,
+        lastModified: now,
+        changeFrequency: 'weekly',
+        priority: 0.6,
+      });
+    }
+  } catch {
+    // Packages endpoint down — ship what we have.
   }
 
   return entries;

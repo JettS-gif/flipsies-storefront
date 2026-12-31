@@ -10,6 +10,8 @@ import { fetchSectionalFamilies, type SectionalFamily } from '@/lib/sectional';
 import { fetchFacets } from '@/lib/facets';
 import { fetchPackages, type StorefrontPackage } from '@/lib/packages';
 import PackageCards from '@/components/PackageCards';
+import CompositeCard from '@/components/CompositeCard';
+import { splitPackages, compositesForFilters, sortComposites } from '@/lib/composites';
 import CollectionCards, { type CollectionCard } from '@/components/CollectionCards';
 import { buildCollectionCards, normColl } from '@/lib/collectionCards';
 import { shownResultCount } from '@/lib/resultCount';
@@ -136,6 +138,12 @@ export default async function ShopPage({ searchParams }: Props) {
   // without a filter rail; they cannot browse an empty one. Degrading each
   // dataset independently is what keeps the storefront useful through a backend
   // blip instead of blank.
+  // Composites (a bed sold as one object; its rails and headboard are off the site) answer a
+  // search, a room or a collection drill-in — the places their pieces used to be found. Not the
+  // bare Shop All grid, where ~110 beds ahead of page 1 would bury the catalog; they keep their
+  // category and room pages there.
+  const compositeScope = page === 1 && !!(search || roomBrowse || sp.collection);
+
   try {
     const [prodRes, catRes, famList, pkgList, facetRes] = await Promise.all([
       // Deliberately the ONLY one without a fallback: there is no useful shop
@@ -150,7 +158,7 @@ export default async function ShopPage({ searchParams }: Props) {
       // narrowed to "grey, under $500" is shopping pieces, so the set cards are
       // hidden below rather than fetched and filtered. Same call the sectional
       // family cards make.
-      fetchPackages({ search, collection: sp.collection, room: sp.room }).catch(() => []),
+      fetchPackages({ search, collection: sp.collection, room: sp.room, limit: compositeScope ? 250 : undefined }).catch(() => []),
       fetchFacets().catch(() => null),
     ]);
     products = prodRes.data || [];
@@ -231,7 +239,9 @@ export default async function ShopPage({ searchParams }: Props) {
   // own "Akerson — shop pieces" badge, which sets ?collection=. That's the
   // drill-in working as intended: the badge trades the set card for the pieces.
   // An intent-driven query ("chest") must never be answered with a set tile.
-  const shownPackages = (roomBrowse || nActive === 0) ? packages : [];
+  const { sets, composites } = splitPackages(packages);
+  const shownPackages = (roomBrowse || nActive === 0) ? sets : [];
+  const shownComposites = compositeScope ? sortComposites(compositesForFilters(composites, sp), sp.sort) : [];
 
   // Room browse collapses to ONE card per collection — see lib/collectionCards.
   // Shared with /shop/<room-slug>, which is the canonical room URL we ask Google
@@ -262,6 +272,7 @@ export default async function ShopPage({ searchParams }: Props) {
     products: Product[];
     count: number;
     packages: StorefrontPackage[];
+    composites: StorefrontPackage[];
     families: SectionalFamily[];
   } | null = null;
 
@@ -269,6 +280,7 @@ export default async function ShopPage({ searchParams }: Props) {
     && shownProducts.length === 0
     && shownFamilies.length === 0
     && shownPackages.length === 0
+    && shownComposites.length === 0
     && collectionCards.length === 0;
 
   // THIN — the search worked, but barely. `count` is the server's total for the
@@ -298,7 +310,7 @@ export default async function ShopPage({ searchParams }: Props) {
         const term = suggestion.suggestion;
         const [prodRes, pkgList] = await Promise.all([
           api.getProducts({ ...params, search: term }),
-          fetchPackages({ search: term, collection: sp.collection, room: sp.room }).catch(() => []),
+          fetchPackages({ search: term, collection: sp.collection, room: sp.room, limit: 250 }).catch(() => []),
         ]);
         const sFamilies = nActive > 0 ? [] : matchFamilies(term);
         // The suggestion's own count came from the UNFILTERED published catalog,
@@ -307,7 +319,10 @@ export default async function ShopPage({ searchParams }: Props) {
         // re-run actually produced something under those same filters —
         // otherwise a banner would announce results that aren't there, which is
         // worse than the honest empty state.
-        if ((prodRes.data?.length || 0) > 0 || pkgList.length > 0 || sFamilies.length > 0) {
+        const split = splitPackages(pkgList);
+        const sSets = nActive > 0 && !roomBrowse ? [] : split.sets;
+        const sComposites = page === 1 ? sortComposites(compositesForFilters(split.composites, sp), sp.sort) : [];
+        if ((prodRes.data?.length || 0) > 0 || sSets.length > 0 || sComposites.length > 0 || sFamilies.length > 0) {
           // APPEND on the thin path, REPLACE on the empty one. The shopper's own
           // hits are real products that matched their words — hiding them to show
           // a synonym's shelf would be a downgrade, and for some terms the hit is
@@ -317,7 +332,9 @@ export default async function ShopPage({ searchParams }: Props) {
           const seen = new Set(shownProducts.map((p) => p.id));
           const extraProducts = (prodRes.data || []).filter((p) => !seen.has(p.id));
           const seenPkg = new Set(shownPackages.map((p) => p.id));
-          const extraPackages = pkgList.filter((p) => !seenPkg.has(p.id));
+          const extraPackages = sSets.filter((p) => !seenPkg.has(p.id));
+          const seenComp = new Set(shownComposites.map((p) => p.id));
+          const extraComposites = sComposites.filter((p) => !seenComp.has(p.id));
 
           suggested = foundThin
             ? {
@@ -327,12 +344,14 @@ export default async function ShopPage({ searchParams }: Props) {
                 // print a number the grid does not contain.
                 count: count + extraProducts.length,
                 packages: [...shownPackages, ...extraPackages],
+                composites: [...shownComposites, ...extraComposites],
                 families: shownFamilies.length ? shownFamilies : sFamilies,
               }
             : {
                 products: prodRes.data || [],
                 count: prodRes.count || 0,
-                packages: pkgList,
+                packages: sSets,
+                composites: sComposites,
                 families: sFamilies,
               };
         }
@@ -347,6 +366,7 @@ export default async function ShopPage({ searchParams }: Props) {
   // phrasing, otherwise the shopper's own (empty) result.
   const gridProducts = suggested ? suggested.products : shownProducts;
   const gridPackages = suggested ? suggested.packages : shownPackages;
+  const gridComposites = suggested ? suggested.composites : shownComposites;
   const gridFamilies = suggested ? suggested.families : shownFamilies;
   const gridCount    = suggested ? suggested.count    : count;
 
@@ -367,7 +387,7 @@ export default async function ShopPage({ searchParams }: Props) {
   // touching the merchandising decision underneath it: pieces STAY out of the
   // grid, because a shopper looking for "Turner" wants the sectional, not nine
   // LSF/RSF/corner tiles.
-  const gridShownCount = shownResultCount(gridCount, gridFamilies.length, gridPackages.length);
+  const gridShownCount = shownResultCount(gridCount, gridFamilies.length, gridPackages.length + gridComposites.length);
 
   const catHref = (c: string) => (c === 'Sectional' ? '/sectionals' : `/shop/${encodeURIComponent(c)}`);
 
@@ -402,7 +422,7 @@ export default async function ShopPage({ searchParams }: Props) {
              curated FROM this table, so the lie compounds into the synonym map.
              A rescued term still records its own 0; `rescue.shown` settles that
              case and is untouched here. */
-          resultsCount={shownResultCount(count, shownFamilies.length, shownPackages.length)}
+          resultsCount={shownResultCount(count, shownFamilies.length, shownPackages.length + shownComposites.length)}
           /* The did-you-mean outcome, recorded next to that 0 rather than
              instead of it. Without this the table cannot tell a term we
              genuinely do not carry from one the synonym map already answers —
@@ -599,9 +619,12 @@ export default async function ShopPage({ searchParams }: Props) {
           {/* Sectionals as family cards (built via the wizard), not piece tiles */}
           <SectionalFamilyCards families={gridFamilies} />
 
-          {gridProducts.length > 0 ? (
+          {gridProducts.length > 0 || gridComposites.length > 0 ? (
             <>
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+                {gridComposites.map(c => (
+                  <CompositeCard key={c.id} pkg={c} />
+                ))}
                 {gridProducts.map(p => (
                   <ProductCard key={p.id} product={p} />
                 ))}

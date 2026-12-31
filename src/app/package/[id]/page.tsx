@@ -187,9 +187,15 @@ export default async function PackagePage({ params }: Props) {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <Link href={`/product/${i.id}`} className="text-sm text-brand-charcoal hover:text-brand-yellow-dark transition-colors line-clamp-1">
-                      {i.name}
-                    </Link>
+                    {/* A composite's rail or headboard has no page of its own (off the site since
+                        2026-12-30), so linking it would 404. */}
+                    {i.listed === false ? (
+                      <span className="text-sm text-brand-charcoal line-clamp-1">{i.name}</span>
+                    ) : (
+                      <Link href={`/product/${i.id}`} className="text-sm text-brand-charcoal hover:text-brand-yellow-dark transition-colors line-clamp-1">
+                        {i.name}
+                      </Link>
+                    )}
                     <p className="text-xs text-brand-charcoal-light">
                       {i.qty > 1 ? `${i.qty} × ` : ''}
                       {i.retail_price != null ? money(Number(i.retail_price)) : ''}

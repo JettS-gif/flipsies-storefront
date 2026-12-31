@@ -5,11 +5,13 @@
 // instead of five near-identical piece tiles — same play as the sectional
 // family cards, one level up.
 //
-// Only packages that carry a real vendor price break are published (Jett's
-// rule); the backend gates on is_published AND status='active', so anything
-// this returns is already meant to be seen. Structural packages — bed = HB/FB
-// + rail, so a multi-SKU item sells as one line — stay unpublished and never
-// reach here.
+// Two kinds come back (the backend gates on is_published AND status='active'):
+//   'package'   — a bundle of separately-sold pieces, published only with a real
+//                 vendor price break. Renders as a set card.
+//   'composite' — ONE object shipped as several SKUs (bed = HB/FB + rail, table =
+//                 top + base). It is the only listing for that item — its pieces are
+//                 unpublished (Jett 2026-12-30) — so it renders like a product tile,
+//                 wherever its category would. See lib/composites.ts.
 //
 // The endpoint never returns cost or unit counts; components carry an
 // `in_stock` boolean only. Mirrors the /storefront/products contract.
@@ -35,6 +37,8 @@ export interface PackageItem {
   images: string[] | null;
   qty: number;
   in_stock: boolean;
+  /** False when the piece has no product page of its own (a composite's rail). */
+  listed?: boolean;
 }
 
 export interface StorefrontPackage {
@@ -42,6 +46,7 @@ export interface StorefrontPackage {
   name: string;
   sku: string | null;
   description: string | null;
+  kind?: 'package' | 'composite';
   price: number;
   images: string[];
   /** Sum of component retail x qty — computed server-side, never stored. */
@@ -63,6 +68,7 @@ export interface PackageQuery {
   collection?: string;
   room?: string;
   category?: string;
+  kind?: 'package' | 'composite';
   limit?: number;
   offset?: number;
 }
