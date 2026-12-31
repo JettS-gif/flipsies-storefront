@@ -307,7 +307,7 @@ export default async function ProductPage({ params }: Props) {
           {/* Price — or, for a vendor whose advertised-price rules don't match ours
               (lib/callForPrice.ts), the call block in its place. */}
           {callForPrice ? (
-            <CallForPrice />
+            <CallForPrice productId={p.id} />
           ) : (
             <div className="mt-6 flex items-baseline gap-3">
               <span className="text-3xl font-bold text-brand-charcoal">

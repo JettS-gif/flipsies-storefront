@@ -516,6 +516,20 @@ export const api = {
    * shape as checkAvailability plus the new lead_id for the frontend
    * to echo in success messaging.
    */
+  /** The in-store price of a call-for-price item, only for a fresh showroom scan of it
+   *  (backend GET /storefront/scan-price). Anything else answers 404 -> null. */
+  scanPrice: (scanId: string, productId: string) =>
+    request<{ in_store_price: number }>('GET',
+      `/storefront/scan-price?scan=${encodeURIComponent(scanId)}&product=${encodeURIComponent(productId)}`,
+      undefined, { cache: 'no-store' })
+      .then(r => (Number(r?.in_store_price) > 0 ? Number(r.in_store_price) : null))
+      .catch(() => null),
+
+  /** "Request our price" on a call-for-price item: becomes a sales lead for an on-shift rep. */
+  requestPrice: (payload: { name: string; phone: string; email?: string; product_id: string; scan_event_id?: string; website?: string }) =>
+    request<{ ok: boolean; lead_id?: string; repeat?: boolean }>('POST', '/storefront/price-request',
+      { ...payload, ...browserAttribution() }, { cache: 'no-store' }),
+
   createLead: (payload: {
     name:    string;
     email?:  string;

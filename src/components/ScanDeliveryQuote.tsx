@@ -15,22 +15,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import CheckDelivery from '@/components/CheckDelivery';
 import { trackEvent } from '@/lib/analytics';
+import { readScanId } from '@/lib/scanId';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const noSubscribe = () => () => {};
-
-/** This tab's scan of this product: the URL's ?scan= first (kept for reloads), else the stored one. */
-function readScanId(productId: string): string | null {
-  try {
-    const key = `flipsies_scan_${productId}`;
-    const fromUrl = new URL(window.location.href).searchParams.get('scan');
-    if (fromUrl && UUID.test(fromUrl)) sessionStorage.setItem(key, fromUrl);
-    const id = sessionStorage.getItem(key);
-    return id && UUID.test(id) ? id : null;
-  } catch {
-    return null;   // private mode / storage off: no card, the page works as before
-  }
-}
 
 export default function ScanDeliveryQuote({ productId }: { productId: string }) {
   // Server (and the cached page) render nothing; the browser reads its own scan.
