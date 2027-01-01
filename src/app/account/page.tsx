@@ -168,9 +168,14 @@ export default function AccountHomePage() {
           <h2 className="text-sm font-semibold text-brand-charcoal uppercase tracking-wide">
             Your orders
           </h2>
-          <Link href="/account/wishlist" className="text-sm text-brand-charcoal-light hover:text-brand-charcoal underline">
-            Saved items →
-          </Link>
+          <span className="flex gap-4">
+            <Link href="/account/profile" className="text-sm text-brand-charcoal-light hover:text-brand-charcoal underline">
+              Profile →
+            </Link>
+            <Link href="/account/wishlist" className="text-sm text-brand-charcoal-light hover:text-brand-charcoal underline">
+              Saved items →
+            </Link>
+          </span>
         </div>
 
         {/* Loading */}

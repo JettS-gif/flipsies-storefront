@@ -23,6 +23,7 @@ export const ACCOUNT_LINKS_SIGNED_IN = [
   { href: '/account', label: 'Your orders' },
   { href: '/account#financing', label: 'Financing' },
   { href: '/account/wishlist', label: 'Saved items' },
+  { href: '/account/profile', label: 'Profile & alerts' },
   { href: '/track-order', label: 'Track an order' },
 ];
 export const ACCOUNT_LINKS_SIGNED_OUT = [

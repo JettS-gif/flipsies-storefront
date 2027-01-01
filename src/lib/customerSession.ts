@@ -428,3 +428,38 @@ export async function portalStartLoanPayment(contractNumber: string, amountCents
   if (!res.ok || !body?.client_secret) return { ok: false, unauthorized: false, message: body?.detail || body?.message };
   return { ok: true, unauthorized: false, clientSecret: body.client_secret, publishableKey: body.publishable_key };
 }
+
+// ── Profile ─────────────────────────────────────────────────────────────────────
+
+export interface PortalProfile {
+  first_name: string; last_name: string; email: string; phone: string;
+  address: string; city: string; state: string; zip: string; store: string;
+  prefs: { sms_alerts: boolean; email_alerts: boolean };
+}
+
+export async function portalGetProfile(): Promise<{ ok: boolean; unauthorized: boolean; profile: PortalProfile | null; stores: string[] }> {
+  const token = getCustomerToken();
+  if (!token) return { ok: false, unauthorized: true, profile: null, stores: [] };
+  const res = await fetch(`${API_BASE}/portal/profile`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  if (res.status === 401) return { ok: false, unauthorized: true, profile: null, stores: [] };
+  const body = await res.json().catch(() => ({}));
+  return { ok: res.ok, unauthorized: false, profile: body?.profile || null, stores: Array.isArray(body?.stores) ? body.stores : [] };
+}
+
+export async function portalSaveProfile(edit: Partial<Omit<PortalProfile, 'phone'>>): Promise<{ ok: boolean; unauthorized: boolean; profile: PortalProfile | null; message?: string }> {
+  const token = getCustomerToken();
+  if (!token) return { ok: false, unauthorized: true, profile: null };
+  const res = await fetch(`${API_BASE}/portal/profile`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(edit),
+  });
+  if (res.status === 401) return { ok: false, unauthorized: true, profile: null };
+  const body = await res.json().catch(() => ({}));
+  if (res.ok && body?.profile) {
+    // Keep the header greeting in step with a name change.
+    const current = getCustomer();
+    if (current) saveCustomerSession(token, { ...current, first_name: body.profile.first_name, last_name: body.profile.last_name, email: body.profile.email || null });
+  }
+  return { ok: res.ok, unauthorized: false, profile: body?.profile || null, message: body?.detail || body?.message };
+}
