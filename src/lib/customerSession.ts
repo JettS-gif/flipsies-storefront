@@ -92,11 +92,12 @@ export interface GiftSignup {
   last_name?: string;
 }
 
-export async function portalRequestOtp(phone: string, gift?: GiftSignup): Promise<RequestOtpResult> {
+/** `form` carries the sign-up bot checks: ms since the form opened, and the hidden trap field (people leave it empty). */
+export async function portalRequestOtp(phone: string, gift?: GiftSignup, form?: { form_ms: number; website: string }): Promise<RequestOtpResult> {
   const res = await fetch(`${API_BASE}/portal/request-otp`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ phone: phone.replace(/\D/g, ''), ...(gift ? { gift_card_code: gift.gift_card_code } : {}) }),
+    body: JSON.stringify({ phone: phone.replace(/\D/g, ''), ...(gift ? { gift_card_code: gift.gift_card_code } : {}), ...(form || {}) }),
   });
   const body = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, dev: body?.dev, devCode: body?.devCode };
@@ -114,11 +115,12 @@ export interface VerifyOtpResult {
   message?: string;
 }
 
-export async function portalVerifyOtp(phone: string, code: string, gift?: GiftSignup): Promise<VerifyOtpResult> {
+/** `extra` carries a gift card code and/or the new account's name (asked after a correct code for a new number). */
+export async function portalVerifyOtp(phone: string, code: string, extra?: Partial<GiftSignup>): Promise<VerifyOtpResult> {
   const res = await fetch(`${API_BASE}/portal/verify-otp`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ phone: phone.replace(/\D/g, ''), code: code.replace(/\D/g, ''), ...(gift || {}) }),
+    body: JSON.stringify({ phone: phone.replace(/\D/g, ''), code: code.replace(/\D/g, ''), ...(extra || {}) }),
   });
   const body = await res.json().catch(() => ({}));
   return {

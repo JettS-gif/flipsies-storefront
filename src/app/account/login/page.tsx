@@ -18,7 +18,7 @@ import {
   saveCustomerSession,
 } from '@/lib/customerSession';
 
-type Step = 'phone' | 'code';
+type Step = 'phone' | 'code' | 'name';
 
 export default function AccountLoginPage() {
   const router = useRouter();
@@ -31,6 +31,11 @@ export default function AccountLoginPage() {
   const [devHint, setDevHint] = useState<string | null>(null); // DEV_MODE code echo
   // A2P 10DLC: explicit, non-pre-checked SMS consent gating the send.
   const [smsConsent, setSmsConsent] = useState(false);
+  // Sign-up bot checks (backend utils/portalSignupGuard.js): when the form opened, and a trap field people never see.
+  const [openedAt] = useState(() => Date.now());
+  const [trap, setTrap] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
 
   async function requestOtp(e: FormEvent) {
     e.preventDefault();
@@ -49,7 +54,7 @@ export default function AccountLoginPage() {
 
     setLoading(true);
     try {
-      const r = await portalRequestOtp(digits);
+      const r = await portalRequestOtp(digits, undefined, { form_ms: Date.now() - openedAt, website: trap });
       if (!r.ok) {
         setError(
           r.status === 429
@@ -84,7 +89,12 @@ export default function AccountLoginPage() {
 
     setLoading(true);
     try {
-      const r = await portalVerifyOtp(phone, clean);
+      const r = await portalVerifyOtp(phone, clean, step === 'name' ? { first_name: firstName.trim(), last_name: lastName.trim() } : undefined);
+      // A new number: the code was right, the account just needs a name. Same code, resubmitted with it.
+      if (r.error === 'name_required') {
+        setStep('name');
+        return;
+      }
       if (!r.ok) {
         setError(
           r.status === 429
@@ -121,10 +131,10 @@ export default function AccountLoginPage() {
 
         <div className="bg-white rounded-2xl border border-brand-border p-6 sm:p-8 shadow-sm">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-brand-charcoal">Sign in to your account</h1>
+            <h1 className="text-2xl font-bold text-brand-charcoal">Sign in or create an account</h1>
             <p className="text-sm text-brand-charcoal-light mt-2">
-              Enter your phone number and we&apos;ll text you a 6-digit code. See your orders,
-              delivery updates, and saved items.
+              New or returning, enter your phone number and we&apos;ll text you a 6-digit code. Save
+              favorites, see your orders, delivery updates and financing.
             </p>
           </div>
 
@@ -146,6 +156,10 @@ export default function AccountLoginPage() {
                 />
               </div>
 
+              {/* Trap for bots: hidden from people and screen readers, so only a script fills it in. */}
+              <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>
+                <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label>
+              </div>
               <PortalSmsConsent checked={smsConsent} onChange={setSmsConsent} />
 
               {error && (
@@ -167,7 +181,8 @@ export default function AccountLoginPage() {
           {step === 'code' && (
             <form onSubmit={verifyOtp} className="space-y-4">
               <div className="bg-brand-warm-gray rounded-lg px-4 py-3 text-sm text-brand-charcoal-light">
-                A code was sent to {phone}.
+                We texted a code to {phone}. No text after a minute? Check the number, or call Hoover
+                (205) 238-5076 or Irondale (205) 957-4001.
               </div>
 
               {devHint && (
@@ -213,6 +228,40 @@ export default function AccountLoginPage() {
                 className="w-full text-xs text-brand-charcoal-light hover:text-brand-charcoal underline"
               >
                 ← Use a different phone number
+              </button>
+            </form>
+          )}
+
+          {step === 'name' && (
+            <form onSubmit={(e) => { if (!firstName.trim()) { e.preventDefault(); setError('Please enter your first name.'); return; } verifyOtp(e); }} className="space-y-4">
+              <div className="bg-brand-warm-gray rounded-lg px-4 py-3 text-sm text-brand-charcoal">
+                Welcome to Flipsies! Let&apos;s set up your account. What should we call you?
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-brand-charcoal mb-1">
+                  First name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text" required autoComplete="given-name" value={firstName}
+                  onChange={e => setFirstName(e.target.value)}
+                  className="w-full border border-brand-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-yellow"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-brand-charcoal mb-1">Last name</label>
+                <input
+                  type="text" autoComplete="family-name" value={lastName}
+                  onChange={e => setLastName(e.target.value)}
+                  className="w-full border border-brand-border rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-yellow"
+                />
+              </div>
+              {error && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {error}
+                </div>
+              )}
+              <button type="submit" disabled={loading} className="btn-brand w-full py-3 text-base disabled:opacity-50">
+                {loading ? 'Creating your account…' : 'Create my account'}
               </button>
             </form>
           )}
