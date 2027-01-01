@@ -746,6 +746,8 @@ export interface AvailableSlot {
   hour_label?: string;
   hour_mins?: number;       // 720 for the 12:00 PM – 1:00 PM window
   price: number;            // delivery fee for this slot (base + surcharges)
+  /** The backend's signature on `price`. Sent back with the order, which charges what it signed. */
+  quote?: string;
   proximity_label: string;  // "Within 15 min" | "Open day" | etc.
   driver_name?: string;
   /** Saturday convenience fee already baked into `price`. 0 on weekdays. */
@@ -769,7 +771,7 @@ export type CheckAvailabilityResponse =
    * $300, so a firm number here is one we might have to break — the same reason
    * productSchema omits shippingRate from the JSON-LD.
    */
-  | { status: 'extended_delivery'; distance_miles: number; delivery_fee: number;
+  | { status: 'extended_delivery'; distance_miles: number; delivery_fee: number; quote?: string;
       fee_is_estimate: true; store_phone: string; message: string }
   | { status: 'geocode_failed'; message: string }
   | { status: 'unavailable'; message: string; store_phone?: string }

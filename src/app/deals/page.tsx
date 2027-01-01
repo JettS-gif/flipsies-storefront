@@ -3,6 +3,7 @@ import { api, type Product } from '@/lib/api';
 import ProductCard from '@/components/ProductCard';
 import BedDealsSection from '@/components/BedDealsSection';
 import { fetchCompleteBeds } from '@/lib/bedDeals';
+import { pickVaried } from '@/lib/pickVaried';
 import { pageMetadata } from '@/lib/site';
 
 export const metadata = pageMetadata({
@@ -34,33 +35,35 @@ function orderRooms(rooms: string[]): string[] {
   return [...known, ...rest, ...accessories];
 }
 
-async function fetchClearance(): Promise<Product[]> {
-  try {
-    const res = await api.getProducts({
-      clearance: 'true',
-      availability: 'in_stock',
-      sort: 'price_asc',
-      // Lone sectional pieces (LSF/RSF/Corner) don't stand alone as Deals tiles —
-      // they're still flagged clearance + buyable via the builder, just not shown
-      // here. Whole pieces (sofas/chairs/ottomans) still surface.
-      exclude_sectionals: 'true',
-      limit: 48,
-    });
-    // Keep blank-image items off the marquee (Jett's rule: no dark tiles). They
-    // stay flagged clearance + in /shop; they graduate onto the rail once imaged.
-    return res.data.filter(p => !!p.image_url);
-  } catch {
-    return [];
-  }
+type Rail = { room: string; items: Product[]; total: number };
+
+const CLEARANCE_TILES = 8;
+
+// One rail per room, furniture first. This was a single list of the 48 cheapest
+// items until 2027-01-01, which was candles and plants: about 750 clearance
+// pieces, nearly all of the furniture, never appeared.
+async function fetchClearanceByRoom(rooms: string[]): Promise<Rail[]> {
+  const rails = await Promise.all(orderRooms(rooms).map(async (room): Promise<Rail> => {
+    try {
+      const res = await api.getProducts({
+        clearance: '1',
+        room,
+        availability: 'in_stock',
+        sort: 'newest',
+        // Lone sectional pieces don't stand alone as Deals tiles; the builder sells them.
+        exclude_sectionals: 'true',
+        // A wide pool: tiles with no photo are dropped (Jett: no dark tiles), then the row is mixed.
+        limit: 96,
+      });
+      return { room, items: pickVaried(res.data.filter(p => !!p.image_url), CLEARANCE_TILES), total: res.count };
+    } catch {
+      return { room, items: [], total: 0 };
+    }
+  }));
+  return rails.filter(r => r.items.length > 0);
 }
 
-async function fetchLowestByRoom(): Promise<{ room: string; items: Product[] }[]> {
-  let rooms: string[] = [];
-  try {
-    rooms = (await api.getCategories()).rooms || [];
-  } catch {
-    return [];
-  }
+async function fetchLowestByRoom(rooms: string[]): Promise<{ room: string; items: Product[] }[]> {
   const ordered = orderRooms(rooms);
   const rails = await Promise.all(
     ordered.map(async room => {
@@ -86,9 +89,10 @@ async function fetchLowestByRoom(): Promise<{ room: string; items: Product[] }[]
 }
 
 export default async function DealsPage() {
+  const rooms = await api.getCategories().then(c => c.rooms || []).catch(() => [] as string[]);
   const [clearance, lowestByRoom, beds] = await Promise.all([
-    fetchClearance(),
-    fetchLowestByRoom(),
+    fetchClearanceByRoom(rooms),
+    fetchLowestByRoom(rooms),
     fetchCompleteBeds(),
   ]);
   const hasBeds = beds.queen.length > 0 || beds.king.length > 0;
@@ -117,12 +121,30 @@ export default async function DealsPage() {
                 they&apos;re gone — these can&apos;t be reordered.
               </p>
             </div>
+            <Link href="/shop?clearance=1" className="text-sm font-semibold text-brand-yellow-dark hover:underline whitespace-nowrap">
+              See all clearance →
+            </Link>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {clearance.map(p => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          {clearance.map(({ room, items, total }) => (
+            <div key={room} className="mb-10">
+              <div className="flex items-baseline justify-between gap-4 mb-4">
+                <h3 className="text-lg font-semibold text-brand-charcoal">{room}</h3>
+                {total > items.length && (
+                  <Link
+                    href={`/shop?clearance=1&room=${encodeURIComponent(room)}`}
+                    className="text-sm font-semibold text-brand-yellow-dark hover:underline whitespace-nowrap"
+                  >
+                    See all {total} →
+                  </Link>
+                )}
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                {items.map(p => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            </div>
+          ))}
         </section>
       )}
 

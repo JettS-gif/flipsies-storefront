@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCart, type CartItem } from '@/context/CartContext';
 import { canContinueFulfillment } from '@/lib/checkoutReadiness';
 import { freightCartParam } from '@/lib/freight';
+import { US_PHONE_PATTERN } from '@/lib/phonePattern';
 import { leadSignature, shouldSendLead } from '@/lib/checkoutLead';
 import { addDaysCT, earliestFulfillmentDateCT, NEXT_DAY_CUTOFF_LABEL } from '@/lib/ct';
 import { trackEvent } from '@/lib/analytics';
@@ -348,6 +349,7 @@ export default function CheckoutPage() {
         hour_label:         stored.hour_label,
         time_mins:          stored.time_mins,
         price:              stored.price,
+        quote:              stored.quote,
         proximity_label:    stored.proximity_label,
         saturday_surcharge: stored.saturday_surcharge || 0,
       };
@@ -631,6 +633,7 @@ export default function CheckoutPage() {
       hour_label:         slot.hour_label,
       time_mins:          slot.time_mins,
       price:              slot.price,
+      quote:              slot.quote,
       proximity_label:    slot.proximity_label,
       saturday_surcharge: slot.saturday_surcharge || 0,
     });
@@ -727,7 +730,10 @@ export default function CheckoutPage() {
             ...(selectedSlot && fulfillmentType === 'delivery' && !scheduleByCall ? {
               date:        selectedSlot.date,
               time_window: selectedSlot.time_label,
+              quote:       selectedSlot.quote,
             } : {}),
+            ...(!selectedSlot && !scheduleByCall && fulfillmentType === 'delivery'
+              && availability?.status === 'extended_delivery' ? { quote: availability.quote } : {}),
             ...(fulfillmentType === 'delivery' && scheduleByCall ? { schedule_by_call: true } : {}),
             ...(fulfillmentType === 'delivery' && freight ? { freight: true } : {}),
             ...(fulfillmentType === 'pickup' && pickupDate ? {
@@ -736,27 +742,8 @@ export default function CheckoutPage() {
               store:       pickupStore,
             } : {}),
           },
-          // Delivery fee comes from the picked slot for delivery orders, or
-          // from the extended-range quote when the address is past 50 miles and
-          // therefore has NO slot to pick. Zero for pickup.
-          //
-          // The extended branch is why this is not just `selectedSlot.price`:
-          // beyond 50mi there is no slot, so that expression fell through to 0
-          // and the order billed nothing while the panel above quoted a real
-          // number. Live case WEB-20260825-4922 — Clanton AL, 61 miles, quoted
-          // $244, invoiced $0.00 delivery. Charging it at checkout is Jett's
-          // call (2026-08-27); the panel copy was changed to match.
-          //
-          // Both numbers come from OUR /storefront/check-availability, not from
-          // anything the shopper types, and the server re-clamps to
-          // [0, STOREFRONT_MAX_DELIVERY_FEE] regardless — the quote maxes at
-          // $400 (100mi × $2 round-trip) so the clamp never truncates a real one.
-          delivery_fee:
-            fulfillmentType !== 'delivery' || scheduleByCall ? 0
-              : selectedSlot ? selectedSlot.price
-              : availability?.status === 'extended_delivery' || availability?.status === 'freight'
-                ? availability.delivery_fee
-                : 0,
+          // No delivery fee here: the backend charges the price it signed in
+          // `fulfillment.quote`, so an edited request cannot change it.
           // First-party attribution: carries this browser's visitor id onto the
           // invoice so a sale can be joined back to the traffic that produced
           // it. Best-effort — a shopper with storage disabled sends nothing and
@@ -860,6 +847,10 @@ export default function CheckoutPage() {
             <label className="block text-sm font-medium text-brand-charcoal mb-1">Phone</label>
             <input
               type="tel"
+              required
+              pattern={US_PHONE_PATTERN}
+              title="Enter a 10-digit phone number, so we can reach you about your order"
+              autoComplete="tel"
               value={phone}
               onChange={e => setPhone(e.target.value)}
               // The email blur already sent the lead, without this. Resend now

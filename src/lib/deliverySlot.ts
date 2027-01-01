@@ -51,6 +51,8 @@ export interface StoredSlot {
   time_mins: number;
   /** Delivery fee the scheduling engine quoted for this slot */
   price: number;
+  /** The backend's signature on that fee (lib/api AvailableSlot.quote). */
+  quote?: string;
   /** "Within 15 min" / "Open day" / etc. — for display */
   proximity_label: string;
   /** Saturday convenience fee already baked into `price`. 0 on weekdays. */

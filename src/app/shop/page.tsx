@@ -82,7 +82,7 @@ export default async function ShopPage({ searchParams }: Props) {
   // piece-level query — so it KEEPS the collapsed set cards instead of hiding
   // them. Search, an explicit ?collection= drill-in, and a colour-intent query
   // still escape to the flat piece grid below.
-  const roomBrowse = !!sp.room && !search && !sp.collection && !sp.color_family;
+  const roomBrowse = !!sp.room && !search && !sp.collection && !sp.color_family && !sp.clearance;
 
   // Hard ceiling, checked BEFORE any fetch, and the only check that works when
   // the products query itself rejects the offset — which it does: getProducts
@@ -122,7 +122,7 @@ export default async function ShopPage({ searchParams }: Props) {
   if (search) params.search = search;
   // Pass filters straight through — the endpoint owns the semantics (colour
   // forces the base table, availability reads the generated qty, etc).
-  for (const k of ['room', 'brand', 'collection', 'color_family', 'price_min', 'price_max', 'availability', 'sort'] as const) {
+  for (const k of ['room', 'brand', 'collection', 'color_family', 'price_min', 'price_max', 'availability', 'clearance', 'sort'] as const) {
     if (sp[k]) params[k] = sp[k]!;
   }
 
@@ -395,7 +395,8 @@ export default async function ShopPage({ searchParams }: Props) {
 
   const catHref = (c: string) => (c === 'Sectional' ? '/sectionals' : `/shop/${encodeURIComponent(c)}`);
 
-  const title = search ? `Results for "${search}"` : 'Shop All';
+  const title = search ? `Results for "${search}"`
+    : sp.clearance ? (sp.room ? `${sp.room} Clearance` : 'Clearance') : 'Shop All';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

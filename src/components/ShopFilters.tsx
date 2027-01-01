@@ -99,6 +99,11 @@ export default function ShopFilters({
               />
             );
           })}
+        <Option
+          href={buildHref(sp, { clearance: sp.clearance ? null : '1' })}
+          active={!!sp.clearance}
+          label="Clearance"
+        />
       </Section>
 
       <Section title="Price">

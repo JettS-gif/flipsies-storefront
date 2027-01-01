@@ -47,11 +47,13 @@ function hasUsZip(address: string): boolean {
   return false;
 }
 
+import { isUsPhone, PHONE_ERROR } from '@/lib/phonePattern';
 import { useState, type FormEvent } from 'react';
 import { NEXT_DAY_CUTOFF_LABEL } from '@/lib/ct';
 import { api, type LeadCaptureResponse, type AvailableSlot } from '@/lib/api';
 import { trackEvent } from '@/lib/analytics';
 import { freightFee, FREIGHT_MIN_MERCHANDISE } from '@/lib/freight';
+import { DELIVERY } from '@/lib/policy';
 import Link from 'next/link';
 
 function formatDayLabel(dateStr: string): string {
@@ -116,6 +118,10 @@ export default function CheckDelivery({
     }
     if (!trimmedEmail && !trimmedPhone) {
       setError('Please give us at least one way to reach you — an email or a phone number.');
+      return;
+    }
+    if (trimmedPhone && !isUsPhone(trimmedPhone)) {
+      setError(PHONE_ERROR);
       return;
     }
     if (trimmedAddress.length < 10 || !hasUsZip(trimmedAddress)) {
@@ -242,7 +248,7 @@ export default function CheckDelivery({
             className="w-full border border-brand-border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-yellow"
           />
           <p className="text-xs text-brand-charcoal-light mt-1">
-            Please include your ZIP so we can place you accurately. We deliver within 50 miles of our Irondale location. Further out? Enter your address and we&apos;ll show you what shipping usually costs.
+            Please include your ZIP so we can place you accurately. Our own trucks deliver up to {DELIVERY.quotedMaxMiles} miles from Irondale. Farther out? Enter your address and we&apos;ll show you what shipping usually costs.
           </p>
         </div>
 

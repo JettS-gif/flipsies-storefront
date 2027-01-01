@@ -22,6 +22,7 @@
 //      delivery guarantee either, and the honest version still beats every
 //      national's published SLA.
 
+import { isUsPhone, PHONE_ERROR } from '@/lib/phonePattern';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { freightFee, FREIGHT_MAX_MILES, FREIGHT_MIN_MERCHANDISE } from '@/lib/freight';
@@ -76,6 +77,10 @@ export default function ShippingQuoteRequest({
   async function submit() {
     if (!email.trim() && !phone.trim()) {
       setError('Add an email address or a phone number so we can send the quote.');
+      return;
+    }
+    if (phone.trim() && !isUsPhone(phone)) {
+      setError(PHONE_ERROR);
       return;
     }
     setSending(true);

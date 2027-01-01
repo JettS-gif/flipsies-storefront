@@ -1,3 +1,4 @@
+import { isUsPhone, PHONE_ERROR } from '@/lib/phonePattern';
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 
@@ -47,8 +48,9 @@ interface RequestBody {
     schedule_by_call?: boolean;
     /** Flat-rate freight. The backend re-checks it and sets the fee. */
     freight?: boolean;
+    /** Our own signed delivery price, returned untouched. */
+    quote?: string;
   };
-  delivery_fee?: number;
   /** Opaque first-party visitor id. Optional: a shopper with storage disabled
    *  sends nothing, and the order must proceed unchanged. */
   visitor_id?: string;
@@ -57,17 +59,21 @@ interface RequestBody {
 export async function POST(req: Request) {
   try {
     const body: RequestBody = await req.json();
-    const { items, customer, fulfillment, delivery_fee = 0, visitor_id } = body;
+    const { items, customer, fulfillment, visitor_id } = body;
 
     if (!items?.length || !customer?.name || !customer?.email) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+    // The form checks this too, but a tab opened before that rule still submits.
+    if (!isUsPhone(customer.phone)) {
+      return NextResponse.json({ error: 'invalid_phone', message: PHONE_ERROR }, { status: 400 });
     }
 
     // Create the order in DeliverDesk backend FIRST. The backend is the
     // single source of truth for money: it re-fetches each product's
     // authoritative retail_price, re-derives the tax rate from the
-    // jurisdiction, and bounds the delivery fee — ignoring any client
-    // `price`/`tax_rate` we send. We then charge EXACTLY the total it
+    // jurisdiction, and sets the delivery fee — ignoring any client
+    // `price` we send. We then charge EXACTLY the total it
     // returns, so a tampered client can no longer self-discount the cart
     // or under-charge the card. (Client `price` is sent only as a hint
     // for logging; the backend overwrites it.)
@@ -115,7 +121,6 @@ export async function POST(req: Request) {
               }
         )),
         fulfillment,
-        delivery_fee,
         notes: 'Online order — payment pending via Stripe.',
       }),
     });

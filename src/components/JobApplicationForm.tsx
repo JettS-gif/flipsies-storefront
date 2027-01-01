@@ -36,6 +36,7 @@
 // So the per-role links scroll to the form and the shopper picks from the
 // dropdown. One extra click, no correctness cost, page stays static.
 
+import { isUsPhone, PHONE_ERROR } from '@/lib/phonePattern';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 
@@ -137,6 +138,7 @@ export default function JobApplicationForm({ roles }: { roles: FormRole[] }) {
     if (!phone.trim() && !email.trim()) {
       return setError('Please leave a phone number or an email address so we can reach you.');
     }
+    if (phone.trim() && !isUsPhone(phone)) return setError(PHONE_ERROR);
     if (!startDate) return setError('Please tell us the earliest date you could start.');
     if (!days.length) return setError('Please tick the days of the week you are available to work.');
     if (!hours) return setError('Please tell us whether you are looking for full-time or part-time work.');

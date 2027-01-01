@@ -1,5 +1,6 @@
 'use client';
 
+import { isUsPhone, PHONE_ERROR } from '@/lib/phonePattern';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { trackEvent } from '@/lib/analytics';
@@ -56,8 +57,12 @@ export default function NewsletterSignup() {
     }
     // The server rejects this too, but catching it here avoids a round trip and
     // explains it next to the box they need to fix.
-    if (smsOptIn && phone.trim().length < 10) {
+    if (smsOptIn && !phone.trim()) {
       setError('Add a mobile number for texts, or untick that box.');
+      return;
+    }
+    if (phone.trim() && !isUsPhone(phone)) {
+      setError(PHONE_ERROR);
       return;
     }
 

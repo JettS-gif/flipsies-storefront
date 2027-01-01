@@ -84,9 +84,10 @@ export default function ProductCard({ product }: { product: Product }) {
           )}
         </div>
         {/* Top-right stack — "Special Order" already lives here, so the colour
-            badge stacks under it rather than overlapping when both apply. */}
+            badge stacks under it rather than overlapping when both apply. Clearance
+            spans most of the card, so this stack drops below it. */}
         {(colorways > 1 || showFabricSplit || (!inStock && !clearance)) && (
-          <div className="absolute top-2 right-2 flex flex-col items-end gap-1">
+          <div className={`absolute right-2 flex flex-col items-end gap-1 ${clearance ? 'top-8' : 'top-2'}`}>
             {!inStock && !clearance && (
               <span className="bg-brand-charcoal text-white text-[10px] font-medium px-2 py-0.5 rounded-full">
                 Special Order

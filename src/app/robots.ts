@@ -44,6 +44,7 @@ const FACETED_SHOP_URLS = [
   '/shop?*price_min=',
   '/shop?*price_max=',
   '/shop?*availability=',
+  '/shop?*clearance=',
   '/shop?*sort=',
 ];
 

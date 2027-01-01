@@ -10,6 +10,8 @@ export type ShopSearchParams = {
   price_min?: string;
   price_max?: string;
   availability?: string;
+  /** '1' = clearance only. Linked from /deals. */
+  clearance?: string;
   sort?: string;
   page?: string;
 };
@@ -57,7 +59,7 @@ export const SORTS = [
 
 /** The params that count as "filtering" — drives the canonical + Clear all. */
 export const FILTER_KEYS: (keyof ShopSearchParams)[] = [
-  'room', 'brand', 'collection', 'color_family', 'price_min', 'price_max', 'availability', 'sort',
+  'room', 'brand', 'collection', 'color_family', 'price_min', 'price_max', 'availability', 'clearance', 'sort',
 ];
 
 export function activeFilterCount(sp: ShopSearchParams): number {
