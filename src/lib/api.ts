@@ -378,10 +378,13 @@ export const api = {
     }),
 
   getProduct: async (id: string) => {
-    const p = await request<Product>('GET', `/storefront/products/${id}`, undefined, {
+    // ?gone=1: an unlisted product answers 200 { gone }. Next never stores a 404,
+    // so it would go on serving the copy from before the product came down.
+    const p = await request<Product & { gone?: boolean }>('GET', `/storefront/products/${id}?gone=1`, undefined, {
       next: { revalidate: 60 },
       headers: catalogAuth(),
     });
+    if (p.gone) throw p; // same shape callers already handle: err.landing
     return hydrateProduct(p);
   },
 

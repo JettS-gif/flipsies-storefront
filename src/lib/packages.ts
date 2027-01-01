@@ -23,6 +23,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://deliverdesk-backend
 // only be attached to endpoints the browser never calls. Both fetchers below
 // are reached solely from server components (app/package/[id]/page.tsx and the
 // shop pages), verified 2026-08-20.
+import type { Landing } from '@/lib/productLanding';
 import { catalogAuth, serverUa } from './api';
 
 export interface PackageItem {
@@ -105,11 +106,14 @@ export async function fetchPackageIdBySku(sku: string): Promise<string | null> {
   return typeof json?.id === 'string' ? json.id : null;
 }
 
-export async function fetchPackage(id: string): Promise<StorefrontPackage | null> {
-  const res = await fetch(`${API_BASE}/storefront/packages/${id}`, {
+/** The package, or where its old link should land when it is no longer listed. */
+export async function fetchPackage(id: string): Promise<{ pkg: StorefrontPackage | null; landing: Landing | null }> {
+  // ?gone=1 for the same reason as api.getProduct: a 404 never replaces Next's stored copy.
+  const res = await fetch(`${API_BASE}/storefront/packages/${id}?gone=1`, {
     next: { revalidate: 60 },
     headers: { ...serverUa(), ...catalogAuth() },
   });
-  if (!res.ok) return null;
-  return (await res.json()) as StorefrontPackage;
+  if (!res.ok) return { pkg: null, landing: null };
+  const body = await res.json();
+  return body?.gone ? { pkg: null, landing: body.landing ?? null } : { pkg: body as StorefrontPackage, landing: null };
 }

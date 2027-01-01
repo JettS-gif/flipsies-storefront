@@ -1,7 +1,8 @@
 import { cache } from 'react';
 import { thumb } from '@/lib/img';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { landingPath } from '@/lib/productLanding';
 import type { Metadata } from 'next';
 import JsonLd from '@/components/JsonLd';
 import AddPackageToCartButton from '@/components/AddPackageToCartButton';
@@ -25,7 +26,7 @@ const money = (n: number) =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const pkg = await getPackage(id);
+  const { pkg } = await getPackage(id);
   if (!pkg) return { title: 'Set Not Found', robots: { index: false, follow: false } };
   const description =
     `${pkg.name} — ${money(pkg.price)} at ${SITE_NAME}` +
@@ -42,8 +43,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PackagePage({ params }: Props) {
   const { id } = await params;
-  const pkg = await getPackage(id);
-  if (!pkg) notFound();
+  const { pkg, landing } = await getPackage(id);
+  if (!pkg) {
+    const to = landingPath(landing);
+    if (to) redirect(to);
+    notFound();
+  }
   // Complete-bed bundles: the other mattress steps for this bed (empty otherwise).
   const ladder = await fetchLadder(pkg);
 
