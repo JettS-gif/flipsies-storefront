@@ -65,6 +65,7 @@ describe('availabilityUrl', () => {
     // unreleased products awaiting a launch date.
     expect(availabilityUrl(false)).toBe('https://schema.org/BackOrder');
     expect(availabilityUrl(true)).toBe('https://schema.org/InStock');
+    expect(availabilityUrl(false, true)).toBe('https://schema.org/OutOfStock');
   });
 });
 

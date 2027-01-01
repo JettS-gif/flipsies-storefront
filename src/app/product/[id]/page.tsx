@@ -159,6 +159,9 @@ export default async function ProductPage({ params }: Props) {
   const hasMech = (p.mechanisms?.length ?? 0) > 0;
   const hasFabrics = (p.fabrics?.length ?? 0) > 0;
   const useWizard = hasFabrics && (hasMech || p.grade_prices != null);
+  // Clearance is never reordered, so at zero it is gone — checkout refuses it.
+  // A frame with a fabric library is exempt: it can still be made in another cover.
+  const soldOut = !!p.clearance && !inStock && !hasFabrics;
 
   const productUrl = `${SITE_URL}/product/${p.id}`;
   const galleryImages = p.images ?? [];
@@ -209,7 +212,7 @@ export default async function ProductPage({ params }: Props) {
       priceCurrency: 'USD',
       price: Number(p.retail_price).toFixed(2),
       priceValidUntil: priceValidUntil(),
-      availability: availabilityUrl(!!inStock),
+      availability: availabilityUrl(!!inStock, soldOut),
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': `${SITE_URL}/#organization` },
       ...(shippingDetailsSchema(!!inStock) ?? {}),
@@ -348,6 +351,10 @@ export default async function ProductPage({ params }: Props) {
           <div className="mt-4">
             {inStock ? (
               <span className="text-sm text-brand-green font-medium">In Stock — Ready for delivery</span>
+            ) : soldOut ? (
+              <span className="text-sm text-brand-charcoal font-medium">
+                Sold out — this was a final clearance piece and can&rsquo;t be reordered
+              </span>
             ) : leadLabel ? (
               <span className="text-sm text-brand-yellow-dark font-medium">
                 Made to Order — ships in {leadLabel}
@@ -376,7 +383,15 @@ export default async function ProductPage({ params }: Props) {
 
           {/* CTA Buttons */}
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
-            {!callForPrice && <AddToCartButton product={{
+            {soldOut && (
+              <Link
+                href={p.category ? `/shop/${encodeURIComponent(p.category)}` : '/shop'}
+                className="btn-brand text-base px-8 py-3 text-center"
+              >
+                See similar pieces
+              </Link>
+            )}
+            {!callForPrice && !soldOut && <AddToCartButton product={{
               id: p.id,
               sku: p.sku,
               name: p.name,
@@ -397,9 +412,9 @@ export default async function ProductPage({ params }: Props) {
             </Link>
           </div>
 
-          <ScanDeliveryQuote productId={p.id} />
+          {!soldOut && <ScanDeliveryQuote productId={p.id} />}
           <FitCheck dimensions={p.dimensions} />
-          <TrustBlock inStock={inStock} />
+          {!soldOut && <TrustBlock inStock={inStock} />}
 
         </div>
       </div>

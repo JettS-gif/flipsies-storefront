@@ -51,7 +51,10 @@ export function dimensionSchema(s?: string | null): Record<string, unknown> {
  * queue, not unreleased products awaiting a launch date — BackOrder describes
  * that, PreOrder does not. Affects 83 products.
  */
-export function availabilityUrl(inStock: boolean): string {
+export function availabilityUrl(inStock: boolean, soldOut = false): string {
+  // A sold-out clearance piece cannot be reordered, so BackOrder would be false;
+  // the product feed already says out_of_stock for the same row.
+  if (soldOut) return 'https://schema.org/OutOfStock';
   return inStock ? 'https://schema.org/InStock' : 'https://schema.org/BackOrder';
 }
 

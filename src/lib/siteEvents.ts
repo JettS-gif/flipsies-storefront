@@ -42,7 +42,10 @@ export type SiteEventType =
   // "began a checkout" but was blind to "has a question and is about to call".
   // Measured over 90 days: 53 visitors reached /contact, ONE produced a lead by
   // any route. A view says they looked at the number; this says they dialled it.
-  | 'contact_click';
+  | 'contact_click'
+  // 2027-01-01. Stripe refused, or never loaded, the card form. 36 shoppers
+  // reached it in 60 days, 9 paid online, and no decline was ever recorded.
+  | 'payment_failed';
 
 export interface SiteEventInput {
   event_type: SiteEventType;

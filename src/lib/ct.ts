@@ -55,6 +55,23 @@ export function addDaysCT(n: number, from: string = todayCT()): string {
 }
 
 /**
+ * Web orders placed before 4 PM Central can be tomorrow's; from 4 PM the
+ * earliest is the day after (Jett, 2027-01-01). Deliveries and pickups alike.
+ * Mirrors WEB_NEXT_DAY_CUTOFF_MINS in DeliverDeskBackEnd/utils/deliveryDateRules.js,
+ * which is what actually enforces it.
+ */
+export const NEXT_DAY_CUTOFF_HOUR = 16;
+export const NEXT_DAY_CUTOFF_LABEL = '4 PM';
+
+export function earliestFulfillmentDateCT(now: Date = new Date()): string {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', { timeZone: CT, hourCycle: 'h23', hour: '2-digit' }).format(now),
+  );
+  const today = now.toLocaleDateString('en-CA', { timeZone: CT });
+  return addDaysCT(hour >= NEXT_DAY_CUTOFF_HOUR ? 2 : 1, today);
+}
+
+/**
  * Weekday of a 'YYYY-MM-DD' in Central. 0 = Sunday … 6 = Saturday.
  * Noon-anchored, so no TZ boundary can move it.
  */

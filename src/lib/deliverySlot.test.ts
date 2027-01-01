@@ -4,7 +4,7 @@ import { loadStoredSlot, saveStoredSlot, clearStoredSlot, type StoredSlot } from
 // The stored delivery slot is what a returning visitor sees pre-selected at
 // checkout. Two failure directions, both customer-facing:
 //   * too permissive — a stale slot survives and the customer checks out
-//     against a date that has passed or is inside the 48h lead time, so the
+//     against a date that has passed or is past the next-day cutoff, so the
 //     order lands undeliverable and someone has to phone them.
 //   * too aggressive — a valid selection is dropped and the customer silently
 //     re-picks, which mostly reads as the site "forgetting" things.
@@ -28,7 +28,7 @@ function makeStorage() {
 }
 let storage: ReturnType<typeof makeStorage>;
 
-// A slot far enough out to clear the 48h lead guard.
+// A slot far enough out to clear the next-day cutoff.
 const futureDate = (daysAhead: number) => {
   const d = new Date(Date.now() + daysAhead * DAY);
   return d.toISOString().slice(0, 10);
@@ -126,13 +126,17 @@ describe('deliverySlot storage', () => {
     expect(loadStoredSlot()).toBeNull();
   });
 
-  it('drops a slot inside the 48h lead window', () => {
-    storage.setItem(KEY, JSON.stringify({
-      ...validSlot(),
-      date: futureDate(1), // tomorrow — inside 48h
-      savedAt: new Date().toISOString(),
-    }));
-    expect(loadStoredSlot()).toBeNull();
+  it('keeps a next-day slot until 4 PM Central, then drops it', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2027-01-05T21:59:00Z')); // 3:59 PM CST
+      saveStoredSlot({ ...validSlot(), date: '2027-01-06' });
+      expect(loadStoredSlot()).not.toBeNull();
+      vi.setSystemTime(new Date('2027-01-05T22:00:00Z')); // 4:00 PM CST
+      expect(loadStoredSlot()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // A stale read must also CLEAN UP, or every subsequent read re-parses and

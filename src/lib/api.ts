@@ -473,7 +473,7 @@ export const api = {
   /**
    * Check delivery availability for an address. Wraps the DeliverDesk
    * scheduling engine's driver-capacity-aware slot generator with the
-   * storefront-specific 48h lead time and 50mi gate already applied.
+   * storefront-specific next-day cutoff and 50mi gate already applied.
    * Never caches — real-time driver capacity matters.
    */
   /**
@@ -740,7 +740,7 @@ export interface AvailableSlot {
 }
 
 export type CheckAvailabilityResponse =
-  | { status: 'in_range'; slots: AvailableSlot[]; lead_hours: number }
+  | { status: 'in_range'; slots: AvailableSlot[] }
   | { status: 'out_of_range'; distance_miles: number; store_phone: string; message: string;
       /** Why this cart got no flat freight rate (checkout only). */
       freight_reason?: string }

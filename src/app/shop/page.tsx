@@ -18,6 +18,8 @@ import { shownResultCount } from '@/lib/resultCount';
 import TrackEvent from '@/components/TrackEvent';
 import { notFound } from 'next/navigation';
 import { SORTS, buildHref, activeFilterCount, PAGE_SIZE, pageOf, pageCount, type ShopSearchParams } from '@/lib/shopFilters';
+import { isBareSectionalQuery, isSectionalQuery, matchSectionalFamilies } from '@/lib/sectionalSearch';
+import { SHOWROOMS } from '@/lib/site';
 import Pagination from '@/components/Pagination';
 import type { Metadata } from 'next';
 
@@ -222,12 +224,7 @@ export default async function ShopPage({ searchParams }: Props) {
   // Sectionals are excluded from the product grid and surface ONLY as these
   // cards, so a "corner couch" → "sectional" correction that skipped this would
   // hand back an empty page while holding the right answer.
-  const matchFamilies = (term: string) =>
-    families.filter(
-      (f) =>
-        f.family.toLowerCase().includes(term.toLowerCase()) ||
-        f.colors.some((c) => c.toLowerCase().includes(term.toLowerCase())),
-    );
+  const matchFamilies = (term: string) => matchSectionalFamilies(families, term);
 
   const shownFamilies = nActive > 0
     ? []
@@ -278,7 +275,9 @@ export default async function ShopPage({ searchParams }: Props) {
 
   const foundNothing = !!search
     && shownProducts.length === 0
-    && shownFamilies.length === 0
+    // A bare "sectional sofa" gets every family card, but still needs the synonym
+    // pass: the 19 one-piece sectionals in the grid answer to "sectional".
+    && (shownFamilies.length === 0 || isBareSectionalQuery(search!))
     && shownPackages.length === 0
     && shownComposites.length === 0
     && collectionCards.length === 0;
@@ -362,12 +361,17 @@ export default async function ShopPage({ searchParams }: Props) {
     }
   }
 
+  // "audrey sectional": a name we do not have, for a thing we do. Show what is on
+  // the floor and say so. Recorded as the zero it was (shownFamilies is untouched).
+  const sectionalFallback = !suggested && foundNothing && nActive === 0
+    && shownFamilies.length === 0 && isSectionalQuery(search!) && families.length > 0;
+
   // What the grid actually renders: the substituted set when we found a better
   // phrasing, otherwise the shopper's own (empty) result.
   const gridProducts = suggested ? suggested.products : shownProducts;
   const gridPackages = suggested ? suggested.packages : shownPackages;
   const gridComposites = suggested ? suggested.composites : shownComposites;
-  const gridFamilies = suggested ? suggested.families : shownFamilies;
+  const gridFamilies = suggested ? suggested.families : sectionalFallback ? families : shownFamilies;
   const gridCount    = suggested ? suggested.count    : count;
 
   // What the shopper can actually SEE. gridCount is the server's count of grid
@@ -485,6 +489,12 @@ export default async function ShopPage({ searchParams }: Props) {
             )}
           </p>
         )}
+        {sectionalFallback && (
+          <p className="text-brand-charcoal-light mt-2 text-sm">
+            No exact match for <span className="font-semibold">&ldquo;{search}&rdquo;</span> — here are the
+            sectionals we have.
+          </p>
+        )}
         {/* "do you take layaways" returned a blank page (2026-09-12). A policy
             question has no product answer, so point it at the page that has one
             — whether or not the fallback search found products. */}
@@ -544,7 +554,8 @@ export default async function ShopPage({ searchParams }: Props) {
         </aside>
 
         {/* Product grid */}
-        <div className="flex-1">
+        {/* min-w-0: see shop/[category] — the pill strip otherwise widens the page. */}
+        <div className="flex-1 min-w-0">
           {/* Sort — Links, not a <select>, so the whole rail stays server-rendered
               and each sort is a real shareable URL. */}
           <div className="flex items-center justify-between gap-4 mb-4 flex-wrap">
@@ -558,7 +569,7 @@ export default async function ShopPage({ searchParams }: Props) {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1 text-xs">
+            <div className="flex flex-wrap items-center gap-1 text-xs">
               <span className="text-brand-charcoal-light mr-1">Sort</span>
               {SORTS.map(s => {
                 const active = (sp.sort ?? '') === s.value;
@@ -649,6 +660,13 @@ export default async function ShopPage({ searchParams }: Props) {
                   <Link href="/shop" className="text-brand-yellow-dark hover:underline mt-2 inline-block">
                     Browse all products
                   </Link>
+                  <p className="mt-4 text-sm">
+                    We can often order what isn&rsquo;t listed. Call{' '}
+                    <a href={`tel:${SHOWROOMS[0].phone.replace(/\D/g, '')}`} className="text-brand-yellow-dark hover:underline">
+                      {SHOWROOMS[0].phone}
+                    </a>{' '}
+                    and ask.
+                  </p>
                   {/* Not everything typed here is a product. The 2026-09-04 sweep of
                       zero-result searches turned up "careers", "job openings",
                       "irondale store" and "store hous"[sic] — people using the

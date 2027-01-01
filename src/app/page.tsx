@@ -4,6 +4,7 @@ import ProductCarousel from "@/components/ProductCarousel";
 import BedDealsBanner from "@/components/BedDealsBanner";
 import Reviews from "@/components/Reviews";
 import { SHOWROOMS, OPENING_HOURS } from "@/lib/site";
+import { NEXT_DAY_CUTOFF_LABEL } from "@/lib/ct";
 
 const CATEGORIES = [
   { name: "Living Room", slug: "living-room", icon: "🛋", description: "Sofas, loveseats, recliners & accent chairs" },
@@ -54,7 +55,7 @@ export default function Home() {
           promise above the hero (whose text is baked into the JPG). */}
       <div className="bg-brand-charcoal text-white text-center text-sm font-medium px-4 py-2.5">
         Everyday low prices · No haggling · Price-match guaranteed ·{" "}
-        <span className="text-brand-yellow">Next Day Pick Up/Delivery available</span>
+        <span className="text-brand-yellow">Order in-stock items by {NEXT_DAY_CUTOFF_LABEL} for next-day pickup or delivery</span>
       </div>
 
       {/* Hero — furniture background photo (swap public/images/hero-bg.jpg) under

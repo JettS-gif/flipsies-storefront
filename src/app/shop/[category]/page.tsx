@@ -278,7 +278,9 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         </aside>
 
         {/* Product grid */}
-        <div className="flex-1">
+        {/* min-w-0: without it the nowrap pill strip sets this column's minimum
+            width, and a phone rendered the page 14,450px wide (2027-01-01). */}
+        <div className="flex-1 min-w-0">
           {/* Mobile category pills */}
           <div className="lg:hidden flex gap-2 overflow-x-auto pb-4 mb-4 -mx-1 px-1">
             <Link href="/shop"

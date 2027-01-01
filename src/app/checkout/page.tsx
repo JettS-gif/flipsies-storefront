@@ -6,7 +6,7 @@ import { useCart, type CartItem } from '@/context/CartContext';
 import { canContinueFulfillment } from '@/lib/checkoutReadiness';
 import { freightCartParam } from '@/lib/freight';
 import { leadSignature, shouldSendLead } from '@/lib/checkoutLead';
-import { addDaysCT } from '@/lib/ct';
+import { addDaysCT, earliestFulfillmentDateCT, NEXT_DAY_CUTOFF_LABEL } from '@/lib/ct';
 import { trackEvent } from '@/lib/analytics';
 import { visitorId, track } from '@/lib/siteEvents';
 import { purchased } from '@/lib/events';
@@ -105,6 +105,19 @@ function StepBar({ current }: { current: number }) {
 
 // ── Payment form (uses Stripe Elements context) ──────────────────
 
+// Stripe's own codes and nothing else: never the message, which can echo input.
+function trackPaymentFailure(stage: string, e?: { type?: string; code?: string; decline_code?: string } | null) {
+  track({
+    event_type: 'payment_failed',
+    payload: {
+      stage,
+      type: e?.type ?? null,
+      code: e?.code ?? null,
+      decline_code: e?.decline_code ?? null,
+    },
+  });
+}
+
 function PaymentForm({
   onSuccess,
   total,
@@ -135,6 +148,7 @@ function PaymentForm({
     });
 
     if (stripeError) {
+      trackPaymentFailure('confirm', stripeError);
       setError(stripeError.message || 'Payment failed');
       setProcessing(false);
     } else {
@@ -146,7 +160,7 @@ function PaymentForm({
     <form onSubmit={handleSubmit}>
       <h2 className="text-lg font-semibold text-brand-charcoal mb-4">Payment</h2>
       <div className="border border-brand-border rounded-lg p-4 mb-4">
-        <PaymentElement />
+        <PaymentElement onLoadError={(ev) => trackPaymentFailure('form_load', ev.error)} />
       </div>
       {error && (
         <p className="text-sm text-red-500 mb-4">{error}</p>
@@ -231,31 +245,28 @@ export default function CheckoutPage() {
 
   // Pickup state (Phase 2.B). No default store: it used to preselect
   // Hoover, so a shopper could book without ever choosing one. The date
-  // picker enforces a 2-calendar-day minimum via the HTML `min` attribute
-  // so warehouse staff have at least 48 hours to stage the pick list
-  // (same lead time rule the delivery path enforces for different
-  // reasons). Time is a loose preset — "Any time" covers most customers,
+  // picker starts at the next-day cutoff's earliest date (lib/ct.ts), the
+  // same rule the delivery path uses. Time is a loose preset — "Any time" covers most customers,
   // specific windows help warehouse sequence the day.
   const [pickupStore, setPickupStore] = useState<'' | 'Hoover' | 'Irondale'>('');
   const [pickupDate,  setPickupDate]  = useState('');
   const [pickupTime,  setPickupTime]  = useState('Any time during business hours');
 
-  // Minimum pickup date = today + 2 calendar days, in YYYY-MM-DD. Mirrors
-  // the 48h rule from the storefront delivery path. Computed once per
-  // render; cheap enough not to memoize.
+  // Earliest pickup date: tomorrow before 4 PM Central, the day after from then
+  // on. Computed per render so a tab left open past the cutoff moves with it.
   // CENTRAL, not the shopper's clock. This is a client component, so
   // `new Date()` was the CUSTOMER's timezone and `.toISOString()` then
   // converted it to UTC before slicing — so a Central shopper after 7pm got a
-  // minimum a day later than the 48-hour rule requires, and valid pickup days
+  // minimum a day later than the rule requires, and valid pickup days
   // were silently unavailable. A shopper in another timezone got a different
   // answer again. The store's calendar is the only one that matters here.
-  const minPickupDate = addDaysCT(2);
+  const minPickupDate = earliestFulfillmentDateCT();
 
   // No weekday rule. Pickups ran only Tue/Thu/Sat from 2026-07-04 until the
   // backend dropped it on 2026-08-23 (818d4a4, "pickups book on any open day
   // again"). That change missed this repo, so the website kept offering three
   // days a week for three weeks while the store booked any day. Both
-  // showrooms are open seven days, so the 48h floor is the only rule, and the
+  // showrooms are open seven days, so the cutoff is the only rule, and the
   // server enforces it (utils/storefrontOrder/slotGuards.js).
 
   /**
@@ -269,18 +280,18 @@ export default function CheckoutPage() {
    * The rules were already correct and already enforced — but only AFTER the
    * shopper committed. A native <input type="date"> cannot grey out weekdays,
    * so every invalid day still looked available, and the only feedback for the
-   * 48h rule was the browser's own `min` bubble, which says "value must be
+   * old 48h rule was the browser's own `min` bubble, which says "value must be
    * greater than…" and explains nothing.
    *
-   * So the picker becomes a list of valid dates instead. Nothing inside 48
-   * hours is offered, so there is no invalid choice left to warn about.
+   * So the picker becomes a list of valid dates instead. Nothing before the
+   * earliest date is offered, so there is no invalid choice left to warn about.
    */
   const pickupDateOptions = useMemo(() => {
     const out: { value: string; label: string }[] = [];
     // Two weeks of days: plenty of choice without an endless list. Starts at
-    // the 48h floor, so the first option is already legal.
+    // the earliest date, so the first option is already legal.
     for (let i = 0; i < 14; i++) {
-      const ds = addDaysCT(2 + i);
+      const ds = addDaysCT(i, minPickupDate);
       out.push({
         value: ds,
         // Noon-UTC anchored and formatted in UTC for the same reason the
@@ -291,7 +302,7 @@ export default function CheckoutPage() {
       });
     }
     return out;
-  }, []);
+  }, [minPickupDate]);
 
   // Availability check state — tracks the /storefront/check-availability
   // roundtrip + the slot the customer picked. Response mirrors the backend
@@ -309,7 +320,7 @@ export default function CheckoutPage() {
   const [serverScheduledByCall, setServerScheduledByCall] = useState(false);
 
   // Rehydrate a previously-picked slot from localStorage on mount. The
-  // helper enforces both the 24h TTL and the 48h lead window, so by the
+  // helper enforces both the 24h TTL and the next-day cutoff, so by the
   // time we get a truthy result it's guaranteed still valid. Pre-fills
   // the address input + selectedSlot so the customer doesn't have to
   // re-pick if they already chose one on the product page or home widget.
@@ -345,7 +356,7 @@ export default function CheckoutPage() {
       // something to render. The list contains just the saved slot so
       // the customer can confirm it or click "Check Availability" again
       // to refresh.
-      setAvailability({ status: 'in_range', slots: [rehydrated], lead_hours: 48 });
+      setAvailability({ status: 'in_range', slots: [rehydrated] });
     }
   }, []);
 
@@ -401,6 +412,7 @@ export default function CheckoutPage() {
     if (outcome === 'failed') {
       // Cart, slot and pending purchase stay as they are: a retry with the same
       // cart reuses the unpaid invoice (utils/storefrontOrder/reuse.js).
+      trackPaymentFailure('redirect_return');
       setReturnError(PAYMENT_NOT_COMPLETED_MESSAGE);
       window.history.replaceState({}, '', '/checkout');
       return;
@@ -551,11 +563,10 @@ export default function CheckoutPage() {
         setAvailError('Please select a pickup date.');
         return;
       }
-      // Extra belt-and-suspenders on the 48h lead rule — the HTML min
-      // attribute handles it in the date picker, but a tampered client
-      // could still submit an invalid date. The backend re-checks too.
+      // Only reachable when a day was picked before the cutoff and submitted
+      // after it. The backend re-checks too.
       if (pickupDate < minPickupDate) {
-        setAvailError('Pickup must be scheduled at least 48 hours in advance.');
+        setAvailError(`Next-day pickup closes at ${NEXT_DAY_CUTOFF_LABEL} Central. Please pick a later day.`);
         return;
       }
     }
@@ -979,7 +990,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <p className="text-xs text-brand-charcoal-light mt-1">
-                  We need at least 48 hours notice. Our own trucks cover about 100 miles around Irondale;
+                  Order in-stock items by {NEXT_DAY_CUTOFF_LABEL} Central for the next open delivery day. Our own trucks cover about 100 miles around Irondale;
                   further out, we ship by freight.
                 </p>
               </div>
@@ -1297,7 +1308,7 @@ export default function CheckoutPage() {
 
               {/* Date picker — only legal dates are offered, so there is no
                   invalid choice to reject. Replaced <input type="date"> on
-                  2026-09-04, when the only feedback for the 48h rule was the
+                  2026-09-04, when the only feedback for the lead-time rule was the
                   browser's own "value must be greater than…" bubble, which
                   names no rule at all. */}
               <div>
@@ -1308,7 +1319,7 @@ export default function CheckoutPage() {
                     was already written here as small grey text below the input,
                     where it was read only after something had gone wrong. */}
                 <p className="text-sm text-brand-charcoal mb-2">
-                  Pick up <strong>any day</strong>, at least 48 hours out.
+                  Pick up <strong>any day</strong>. Order by {NEXT_DAY_CUTOFF_LABEL} Central for next-day pickup of in-stock items.
                 </p>
                 <select
                   value={pickupDate}

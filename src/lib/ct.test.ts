@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { todayCT, monthCT, addDaysCT, weekdayCT } from './ct';
+import { todayCT, monthCT, addDaysCT, weekdayCT, earliestFulfillmentDateCT } from './ct';
 
 describe('todayCT / monthCT', () => {
   it('returns a YYYY-MM-DD shape', () => {
@@ -64,5 +64,18 @@ describe('weekdayCT', () => {
     expect(weekdayCT('')).toBeNull();
     expect(weekdayCT('07/31/2026')).toBeNull();
     expect(weekdayCT('2026-13-40')).toBeNull();
+  });
+});
+
+describe('earliestFulfillmentDateCT', () => {
+  const at = (iso: string) => earliestFulfillmentDateCT(new Date(iso));
+  it('is tomorrow before 4 PM Central and the day after from 4 PM', () => {
+    expect(at('2027-01-05T21:59:00Z')).toBe('2027-01-06'); // 3:59 PM CST
+    expect(at('2027-01-05T22:00:00Z')).toBe('2027-01-07'); // 4:00 PM CST
+    expect(at('2027-07-06T21:00:00Z')).toBe('2027-07-08'); // 4:00 PM CDT
+  });
+  it('counts from the Central day late at night and just after midnight', () => {
+    expect(at('2027-01-06T04:00:00Z')).toBe('2027-01-07'); // 10 PM CST on the 5th
+    expect(at('2027-01-06T06:10:00Z')).toBe('2027-01-07'); // 12:10 AM CST on the 6th
   });
 });

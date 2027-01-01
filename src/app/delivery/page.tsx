@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { pageMetadata } from '@/lib/site';
 import { DELIVERY } from '@/lib/policy';
+import { NEXT_DAY_CUTOFF_LABEL } from '@/lib/ct';
 import { FREIGHT_FEE_UNDER_500, FREIGHT_FEE_500_PLUS, FREIGHT_MIN_MERCHANDISE } from '@/lib/freight';
 
 export const metadata = pageMetadata({
@@ -75,7 +76,8 @@ export default function DeliveryPage() {
               'No delivery fee',
               'Schedule your pickup time in advance',
               'Items loaded by our warehouse team',
-              'Same-day pickup available on in-stock items',
+              `Order in-stock items online by ${NEXT_DAY_CUTOFF_LABEL} for next-day pickup`,
+              'Buying in the showroom? Take in-stock items home the same day',
               'Bring a truck or trailer — we can help load',
             ].map(f => (
               <li key={f} className="flex items-start gap-2 text-sm">

@@ -48,6 +48,7 @@ function hasUsZip(address: string): boolean {
 }
 
 import { useState, type FormEvent } from 'react';
+import { NEXT_DAY_CUTOFF_LABEL } from '@/lib/ct';
 import { api, type LeadCaptureResponse, type AvailableSlot } from '@/lib/api';
 import { trackEvent } from '@/lib/analytics';
 import { freightFee, FREIGHT_MIN_MERCHANDISE } from '@/lib/freight';
@@ -351,7 +352,7 @@ export default function CheckDelivery({
 
         <p className="text-xs text-brand-charcoal-light">
           Pricing varies by time of day and delivery area. Final price is locked in at checkout.
-          Deliveries need {availability.lead_hours}+ hours notice.
+          Order in-stock items by {NEXT_DAY_CUTOFF_LABEL} Central for the next open delivery day.
         </p>
 
         {FooterActions}

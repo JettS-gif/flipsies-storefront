@@ -26,6 +26,9 @@ export default function ProductCard({ product }: { product: Product }) {
   // bigger than what we stock, show the honest split instead of a bare count.
   const orderable = p.orderable_count ?? 0;
   const showFabricSplit = orderable > colorways;
+  // One tile can stand for several colourways or an orderable fabric library, so
+  // only a tile that is exactly one exhausted clearance piece is "sold out".
+  const soldOut = clearance && !inStock && colorways <= 1 && !showFabricSplit;
   // A collapsed group whose members share one colour is a SIZE group (mattresses,
   // box springs), so "Available in 4 Colors!" would be wrong. Mirrors the PDP's
   // variant_axis rule in the backend (>1 distinct colour ⇒ colour, else size).
@@ -71,7 +74,7 @@ export default function ProductCard({ product }: { product: Product }) {
         <div className="absolute top-2 left-2 flex flex-col gap-1">
           {clearance && (
             <span className="bg-brand-charcoal text-brand-yellow text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
-              CLEARANCE · FINAL UNITS
+              {soldOut ? 'SOLD OUT' : 'CLEARANCE · FINAL UNITS'}
             </span>
           )}
           {p.sectional_piece_type && (
