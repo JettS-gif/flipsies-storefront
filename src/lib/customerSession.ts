@@ -362,3 +362,51 @@ export async function portalPutCart(cart: unknown[]): Promise<{ ok: boolean; una
   if (res.status === 401) return { ok: false, unauthorized: true };
   return { ok: res.ok, unauthorized: false };
 }
+
+// ── Financing (in-house contracts) ──────────────────────────────────────────────
+
+/** A Flipsies financing contract as the buyer sees it. Mirrors the backend publicAccount() projection (cents). */
+export interface LoanAccount {
+  contractNumber: string;
+  firstName: string;
+  product: string;
+  items: { description: string; qty: number }[];
+  financedCents: number;
+  principalCents: number;
+  accruedInterestCents: number;
+  payoffCents: number;
+  pastDueCents: number;
+  daysLate: number;
+  nextDue: { n: number; due: string; amountCents: number } | null;
+  maturity: string | null;
+  paidOff: boolean;
+  paidCents: number;
+  schedule: { n: number; due: string; amountCents: number; status: string }[];
+  history: { date: string; amountCents: number }[];
+}
+
+export async function portalGetLoans(): Promise<{ ok: boolean; unauthorized: boolean; loans: LoanAccount[] }> {
+  const token = getCustomerToken();
+  if (!token) return { ok: false, unauthorized: true, loans: [] };
+  const res = await fetch(`${API_BASE}/portal/loans`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  if (res.status === 401) return { ok: false, unauthorized: true, loans: [] };
+  const body = await res.json().catch(() => ({}));
+  return { ok: res.ok, unauthorized: false, loans: Array.isArray(body?.loans) ? body.loans : [] };
+}
+
+/** Starts a payment; the server bounds the amount by the live payoff. */
+export async function portalStartLoanPayment(contractNumber: string, amountCents: number): Promise<{
+  ok: boolean; unauthorized: boolean; clientSecret?: string; publishableKey?: string; message?: string;
+}> {
+  const token = getCustomerToken();
+  if (!token) return { ok: false, unauthorized: true };
+  const res = await fetch(`${API_BASE}/portal/loans/${encodeURIComponent(contractNumber)}/intent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ amountCents }),
+  });
+  if (res.status === 401) return { ok: false, unauthorized: true };
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body?.client_secret) return { ok: false, unauthorized: false, message: body?.detail || body?.message };
+  return { ok: true, unauthorized: false, clientSecret: body.client_secret, publishableKey: body.publishable_key };
+}

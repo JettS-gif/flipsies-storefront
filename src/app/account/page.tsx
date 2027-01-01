@@ -16,11 +16,14 @@ import {
   clearCustomerSession,
   portalGetOrders,
   portalGetGiftCards,
+  portalGetLoans,
+  type LoanAccount,
   type CustomerProfile,
   type OrderCard,
   type PublicGiftCard,
 } from '@/lib/customerSession';
 import { statusLabel, money, orderDate } from '@/lib/orderLabels';
+import { cents, loanDay } from '@/lib/loanFormat';
 
 // Gift cards saved to this account (from the card's /gift/<code> page). Renders
 // nothing when there are none, or when the list can't load: the orders below are
@@ -45,6 +48,52 @@ function GiftCardsSection() {
         ))}
       </ul>
       <p className="text-xs text-brand-charcoal-light mt-2">Use a gift card at either showroom or over the phone.</p>
+    </div>
+  );
+}
+
+// Flipsies financing on this account. Renders nothing when there is none, or when the list can't load: most
+// customers have no contract, and a financing hiccup must not crowd out their orders.
+function FinancingSection() {
+  const [loans, setLoans] = useState<LoanAccount[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    portalGetLoans().then(r => { if (!cancelled && r.ok) setLoans(r.loans); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  if (!loans.length) return null;
+  return (
+    <div className="mb-8">
+      <h2 className="text-sm font-semibold text-brand-charcoal uppercase tracking-wide mb-3">Your financing</h2>
+      <ul className="space-y-3">
+        {loans.map(l => (
+          <li key={l.contractNumber}>
+            <Link
+              href={`/account/loans/${encodeURIComponent(l.contractNumber)}`}
+              className="block bg-white rounded-2xl border border-brand-border p-4 sm:p-5 shadow-sm hover:border-brand-charcoal-light transition-colors"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="font-semibold text-brand-charcoal">{l.product}</span>
+                  <p className="text-xs text-brand-charcoal-light mt-1">Contract {l.contractNumber}</p>
+                  {l.paidOff ? (
+                    <p className="text-sm text-green-700 mt-2">Paid off</p>
+                  ) : l.pastDueCents > 0 ? (
+                    <p className="text-sm text-red-700 mt-2">{cents(l.pastDueCents)} past due</p>
+                  ) : l.nextDue ? (
+                    <p className="text-sm text-brand-charcoal mt-2">Next: {cents(l.nextDue.amountCents)} due {loanDay(l.nextDue.due)}</p>
+                  ) : null}
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-sm font-semibold text-brand-charcoal">{cents(l.principalCents)}</div>
+                  <div className="text-xs text-brand-charcoal-light mt-0.5">balance</div>
+                  {!l.paidOff && <div className="text-xs underline mt-1">View &amp; pay →</div>}
+                </div>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -110,6 +159,8 @@ export default function AccountHomePage() {
             Sign out
           </button>
         </div>
+
+        <FinancingSection />
 
         <GiftCardsSection />
 
