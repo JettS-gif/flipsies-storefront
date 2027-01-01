@@ -71,7 +71,11 @@ export default function WishlistPage() {
         <Link href="/account" className="text-sm text-brand-charcoal-light hover:text-brand-charcoal underline">
           ← Account
         </Link>
-        <h1 className="text-2xl font-bold text-brand-charcoal mt-4 mb-6">Saved items</h1>
+        <h1 className="text-2xl font-bold text-brand-charcoal mt-4 mb-2">Saved items</h1>
+        <p className="text-sm text-brand-charcoal-light mb-6">
+          Want to know when one drops in price or comes back in stock?{' '}
+          <Link href="/account/profile" className="underline hover:text-brand-charcoal">Turn on alerts</Link>.
+        </p>
 
         {items === null && (
           <div className="text-sm text-brand-charcoal-light">Loading…</div>
