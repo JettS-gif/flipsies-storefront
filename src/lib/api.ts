@@ -535,6 +535,16 @@ export const api = {
     request<{ ok: boolean; lead_id?: string; repeat?: boolean }>('POST', '/storefront/price-request',
       { ...payload, ...browserAttribution() }, { cache: 'no-store' }),
 
+  /** The scan panel is about to open: who is on the floor (first names), only for a fresh showroom scan. */
+  openScanPanel: (scanId: string, productId: string) =>
+    request<{ floor: { store: string; reps: { id: string; name: string }[] }[] }>('POST', '/storefront/scan-panel',
+      { scan_event_id: scanId, product_id: productId }, { cache: 'no-store' }).catch(() => null),
+
+  /** "Text it to me" on the scan panel: a lead, a text to the shopper, and word to the rep they picked. */
+  sendScanText: (payload: { scan_event_id: string; product_id: string; name: string; phone: string; consent: boolean; promos: boolean; rep_id?: string; website?: string }) =>
+    request<{ ok: boolean; texted?: boolean; repeat?: boolean }>('POST', '/storefront/scan-text',
+      { ...payload, ...browserAttribution() }, { cache: 'no-store' }),
+
   createLead: (payload: {
     name:    string;
     email?:  string;

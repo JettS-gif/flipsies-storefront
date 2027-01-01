@@ -30,6 +30,7 @@ import SeeItInPerson from '@/components/SeeItInPerson';
 import TrustBlock from '@/components/TrustBlock';
 import FitCheck from '@/components/FitCheck';
 import ScanDeliveryQuote from '@/components/ScanDeliveryQuote';
+import ScanPanel from '@/components/ScanPanel';
 import { brandByName } from '@/lib/brands';
 
 interface Props {
@@ -413,6 +414,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
 
           {!soldOut && <ScanDeliveryQuote productId={p.id} />}
+          {!soldOut && <ScanPanel productId={p.id} />}
           <FitCheck dimensions={p.dimensions} />
           {!soldOut && <TrustBlock inStock={inStock} />}
 
