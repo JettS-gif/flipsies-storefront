@@ -63,7 +63,7 @@ function FinancingSection() {
   }, []);
   if (!loans.length) return null;
   return (
-    <div className="mb-8">
+    <div id="financing" className="mb-8 scroll-mt-24">
       <h2 className="text-sm font-semibold text-brand-charcoal uppercase tracking-wide mb-3">Your financing</h2>
       <ul className="space-y-3">
         {loans.map(l => (

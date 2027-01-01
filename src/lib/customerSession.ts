@@ -25,6 +25,20 @@ export interface CustomerProfile {
   email: string | null;
 }
 
+// Fired on sign-in and sign-out so the header's account menu updates in the same tab (the storage event only
+// reaches OTHER tabs).
+export const SESSION_EVENT = 'flipsies-customer-session';
+
+/** For useSyncExternalStore: re-render on sign-in/out here or in another tab. */
+export function subscribeCustomerSession(onChange: () => void): () => void {
+  window.addEventListener(SESSION_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SESSION_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
 // ── Storage helpers (SSR-safe: no-op / null when window is absent) ─────────────
 export function getCustomerToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -43,12 +57,14 @@ export function saveCustomerSession(token: string, customer: CustomerProfile) {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(TOKEN_KEY, token);
   window.localStorage.setItem(PROFILE_KEY, JSON.stringify(customer));
+  window.dispatchEvent(new Event(SESSION_EVENT));
 }
 
 export function clearCustomerSession() {
   if (typeof window === 'undefined') return;
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(PROFILE_KEY);
+  window.dispatchEvent(new Event(SESSION_EVENT));
 }
 
 export function isSignedIn(): boolean {

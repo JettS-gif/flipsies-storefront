@@ -2,8 +2,11 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import SearchBar from './SearchBar';
 import CartButton from './CartButton';
+import AccountMenu, { useCustomerName, ACCOUNT_LINKS_SIGNED_IN, ACCOUNT_LINKS_SIGNED_OUT } from './AccountMenu';
+import { clearCustomerSession } from '@/lib/customerSession';
 
 const NAV_LINKS = [
   { href: '/shop', label: 'Shop' },
@@ -15,7 +18,10 @@ const NAV_LINKS = [
 ];
 
 export default function Navbar() {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { signedIn, firstName } = useCustomerName();
+  const accountLinks = signedIn ? ACCOUNT_LINKS_SIGNED_IN : ACCOUNT_LINKS_SIGNED_OUT;
 
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-brand-border">
@@ -47,6 +53,7 @@ export default function Navbar() {
           {/* Right side */}
           <div className="flex items-center gap-2">
             <SearchBar />
+            <AccountMenu />
             <CartButton />
 
             {/* Mobile hamburger */}
@@ -83,6 +90,30 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+            <div className="border-t border-brand-border mt-3 pt-3">
+              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-brand-charcoal-light">
+                {signedIn ? (firstName ? `Hi, ${firstName}` : 'Your account') : 'Account'}
+              </p>
+              {accountLinks.map(link => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="block px-3 py-2.5 text-sm font-medium text-brand-charcoal-light hover:bg-brand-warm-gray rounded-lg"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {link.label}
+                </Link>
+              ))}
+              {signedIn && (
+                <button
+                  type="button"
+                  className="block w-full text-left px-3 py-2.5 text-sm font-medium text-brand-charcoal-light hover:bg-brand-warm-gray rounded-lg"
+                  onClick={() => { setMenuOpen(false); clearCustomerSession(); router.push('/'); }}
+                >
+                  Sign out
+                </button>
+              )}
+            </div>
           </div>
         )}
       </nav>
