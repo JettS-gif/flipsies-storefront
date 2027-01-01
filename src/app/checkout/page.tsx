@@ -229,14 +229,14 @@ export default function CheckoutPage() {
     clearStoredSlot();
   }, [addressKey]);
 
-  // Pickup state (Phase 2.B). Store defaults to Hoover because it's the
-  // higher-traffic showroom; customers can switch to Irondale. The date
+  // Pickup state (Phase 2.B). No default store: it used to preselect
+  // Hoover, so a shopper could book without ever choosing one. The date
   // picker enforces a 2-calendar-day minimum via the HTML `min` attribute
   // so warehouse staff have at least 48 hours to stage the pick list
   // (same lead time rule the delivery path enforces for different
   // reasons). Time is a loose preset — "Any time" covers most customers,
   // specific windows help warehouse sequence the day.
-  const [pickupStore, setPickupStore] = useState<'Hoover' | 'Irondale'>('Hoover');
+  const [pickupStore, setPickupStore] = useState<'' | 'Hoover' | 'Irondale'>('');
   const [pickupDate,  setPickupDate]  = useState('');
   const [pickupTime,  setPickupTime]  = useState('Any time during business hours');
 
@@ -1261,7 +1261,7 @@ export default function CheckoutPage() {
               {/* Store selector — 2 showrooms, defaulted to Hoover */}
               <div>
                 <label className="block text-sm font-medium text-brand-charcoal mb-2">
-                  Pick up from
+                  Pick up from <span className="text-red-500">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
@@ -1385,6 +1385,13 @@ export default function CheckoutPage() {
                 </Link>
               </div>
             </div>
+          )}
+
+          {/* The button below is disabled until both are set; say which is missing. */}
+          {fulfillmentType === 'pickup' && !canContinue && (
+            <p className="text-sm text-brand-charcoal">
+              {!pickupStore ? 'Choose Hoover or Irondale' : 'Choose a pickup day'} to continue.
+            </p>
           )}
 
           <div className="flex gap-3 mt-6">
