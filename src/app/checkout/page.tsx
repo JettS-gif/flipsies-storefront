@@ -16,6 +16,8 @@ import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-
 import { getStripe } from '@/lib/stripe';
 import { api, type AvailableSlot, type CheckAvailabilityResponse } from '@/lib/api';
 import { loadStoredSlot, saveStoredSlot, clearStoredSlot } from '@/lib/deliverySlot';
+import { isSignedIn, portalGetProfile } from '@/lib/customerSession';
+import { prefillFromProfile } from '@/lib/profilePrefill';
 import { DELIVERY } from '@/lib/policy';
 import { stripeReturnOutcome, PAYMENT_NOT_COMPLETED_MESSAGE } from '@/lib/stripeReturn';
 import Link from 'next/link';
@@ -250,6 +252,27 @@ export default function CheckoutPage() {
   // same rule the delivery path uses. Time is a loose preset — "Any time" covers most customers,
   // specific windows help warehouse sequence the day.
   const [pickupStore, setPickupStore] = useState<'' | 'Hoover' | 'Irondale'>('');
+
+  // A signed-in customer's saved details fill whatever is still empty once the profile arrives. The ref reads the
+  // fields as they are at that moment, not as they were on mount, so a fast typist is never overwritten.
+  const fieldsNow = useRef({ name, email, phone, street, city, stateCode, zip, pickupStore });
+  fieldsNow.current = { name, email, phone, street, city, stateCode, zip, pickupStore };
+  useEffect(() => {
+    if (!isSignedIn()) return;
+    const addressLocked = !!loadStoredSlot();
+    let cancelled = false;
+    (async () => {
+      const r = await portalGetProfile();
+      if (cancelled || !r.ok) return;
+      const f = prefillFromProfile(fieldsNow.current, r.profile, addressLocked);
+      if (f.name) setName(f.name);
+      if (f.email) setEmail(f.email);
+      if (f.phone) setPhone(f.phone);
+      if (f.street && f.city && f.zip) { setStreet(f.street); setCity(f.city); setZip(f.zip); if (f.stateCode) setStateCode(f.stateCode); }
+      if (f.pickupStore) setPickupStore(f.pickupStore);
+    })();
+    return () => { cancelled = true; };
+  }, []);
   const [pickupDate,  setPickupDate]  = useState('');
   const [pickupTime,  setPickupTime]  = useState('Any time during business hours');
 
