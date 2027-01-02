@@ -307,6 +307,23 @@ export async function portalRequestReschedule(invoiceNumber: string, dates: stri
   return { ok: res.ok, unauthorized: false, message: body?.detail };
 }
 
+// Start paying an open balance. Returns the secure /pay page to send the customer to.
+export async function portalStartPayment(invoiceNumber: string, amount: number): Promise<{ ok: boolean; unauthorized: boolean; url?: string; message?: string }> {
+  const token = getCustomerToken();
+  if (!token) return { ok: false, unauthorized: true };
+  const res = await fetch(`${API_BASE}/portal/orders/${encodeURIComponent(invoiceNumber)}/pay`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ amount }),
+  });
+  if (res.status === 401) return { ok: false, unauthorized: true };
+  const body = await res.json().catch(() => ({}));
+  if (res.ok && body?.url) return { ok: true, unauthorized: false, url: body.url };
+  // The store already texted a link: still a safe way to pay, so offer it.
+  if (body?.error === 'store_link_active' && body?.url) return { ok: false, unauthorized: false, url: body.url, message: body.detail };
+  return { ok: false, unauthorized: false, message: body?.detail || 'We could not start that payment. Please call the store.' };
+}
+
 // ── Wishlist (Phase 3) ───────────────────────────────────────────────────────────
 
 export interface WishlistItem {

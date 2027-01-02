@@ -15,6 +15,7 @@ import {
   clearCustomerSession,
   portalGetOrder,
   portalRequestReschedule,
+  portalStartPayment,
   type OrderDetail,
   type CustomOrderView,
 } from '@/lib/customerSession';
@@ -110,6 +111,48 @@ function ctDay(offsetDays: number): string {
 function dayLabel(ymd: string): string {
   const d = new Date(`${ymd}T12:00:00Z`);
   return isNaN(d.getTime()) ? ymd : d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+const MIN_PAYMENT = 20;
+
+function PayBalance({ invoiceNumber, balance }: { invoiceNumber: string; balance: number }) {
+  const [amount, setAmount] = useState(balance.toFixed(2));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [storeLink, setStoreLink] = useState<string | null>(null);
+
+  const pay = async () => {
+    const n = Math.round(Number(amount) * 100) / 100;
+    if (!Number.isFinite(n) || n <= 0) { setErr('Enter an amount greater than zero.'); return; }
+    if (n > balance) { setErr(`The balance is ${money(balance)}.`); return; }
+    if (n < Math.min(MIN_PAYMENT, balance)) { setErr(`Pay at least ${money(MIN_PAYMENT)}, or the full balance.`); return; }
+    setBusy(true); setErr(null); setStoreLink(null);
+    const r = await portalStartPayment(invoiceNumber, n);
+    if (r.ok && r.url) { window.location.href = r.url; return; }
+    setBusy(false);
+    setErr(r.message || 'We could not start that payment. Please call the store.');
+    if (r.url) setStoreLink(r.url);
+  };
+
+  return (
+    <div className="mt-4 border-t border-brand-border pt-4">
+      <label className="block text-sm text-brand-charcoal mb-2" htmlFor="pay-amount">Pay the balance, or part of it</label>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center border border-brand-border rounded-lg px-3 py-2">
+          <span className="text-sm text-brand-charcoal-light mr-1">$</span>
+          <input id="pay-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
+            className="w-24 text-sm outline-none" />
+        </div>
+        <button type="button" onClick={pay} disabled={busy}
+          className="bg-brand-charcoal text-white text-sm font-semibold rounded-lg px-4 py-2 disabled:opacity-50">
+          {busy ? 'Opening secure payment…' : 'Pay now'}
+        </button>
+      </div>
+      {err && <p className="text-sm text-red-700 mt-2">{err}</p>}
+      {storeLink && <a href={storeLink} className="text-sm font-semibold underline mt-1 inline-block">Open the link the store sent</a>}
+      <p className="text-xs text-brand-charcoal-light mt-2">Paid on our secure payment page. Your balance updates once it goes through.</p>
+    </div>
+  );
 }
 
 function RescheduleRequest({ invoiceNumber, onSent }: { invoiceNumber: string; onSent: (dates: string[]) => void }) {
@@ -251,6 +294,9 @@ export default function OrderDetailPage() {
                   <span className="text-brand-charcoal-light">Balance due</span>
                   <span className="font-semibold text-red-700">{money(order.balance_due)}</span>
                 </div>
+              )}
+              {order.balance_due > 0 && order.status !== 'delivered' && (
+                <PayBalance invoiceNumber={order.invoice_number} balance={order.balance_due} />
               )}
             </Card>
 
