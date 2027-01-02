@@ -26,6 +26,7 @@ import {
   money,
   orderDate,
 } from '@/lib/orderLabels';
+import { SHOWROOM_PHONES } from '@/lib/callForPrice';
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
@@ -152,6 +153,27 @@ function PayBalance({ invoiceNumber, balance }: { invoiceNumber: string; balance
       {storeLink && <a href={storeLink} className="text-sm font-semibold underline mt-1 inline-block">Open the link the store sent</a>}
       <p className="text-xs text-brand-charcoal-light mt-2">Paid on our secure payment page. Your balance updates once it goes through.</p>
     </div>
+  );
+}
+
+// Who to ask about this order. With no store on record, both showrooms are listed.
+function AskUs({ contact }: { contact: NonNullable<OrderDetail['contact']> }) {
+  const phones = SHOWROOM_PHONES.filter(p => !contact.store || p.name === contact.store);
+  return (
+    <Card>
+      <p className="text-sm font-semibold text-brand-charcoal mb-2">Questions about this order?</p>
+      <p className="text-sm text-brand-charcoal mb-3">
+        {contact.rep_first_name ? `${contact.rep_first_name} helped you${contact.store ? ` at our ${contact.store} showroom` : ''}. Call and ask for ${contact.rep_first_name}, or anyone on the team can help.`
+          : `Call our ${contact.store ? `${contact.store} showroom` : 'showrooms'} and anyone on the team can help.`}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        {phones.map(p => (
+          <a key={p.name} href={p.href} className="border border-brand-border rounded-lg px-4 py-2 text-sm font-semibold text-brand-charcoal hover:bg-brand-warm-gray">
+            Call {p.name} {p.display}
+          </a>
+        ))}
+      </div>
+    </Card>
   );
 }
 
@@ -355,6 +377,8 @@ export default function OrderDetailPage() {
                 ))}
               </ul>
             </Card>
+
+            {order.contact && <AskUs contact={order.contact} />}
 
             {/* Custom order timelines */}
             {order.custom_orders.map((co, i) => (

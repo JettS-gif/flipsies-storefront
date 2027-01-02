@@ -266,6 +266,7 @@ export interface OrderDetail {
     order_date: string | null;
     order_window: string | null;
   };
+  contact?: { rep_first_name: string | null; store: 'Hoover' | 'Irondale' | null } | null;
   reschedule?: {
     allowed: boolean;
     pending: { requested_at: string; preferred_dates: string[] } | null;
