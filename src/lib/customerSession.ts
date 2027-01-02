@@ -266,6 +266,10 @@ export interface OrderDetail {
     order_date: string | null;
     order_window: string | null;
   };
+  reschedule?: {
+    allowed: boolean;
+    pending: { requested_at: string; preferred_dates: string[] } | null;
+  };
   items: OrderDetailItem[];
   custom_orders: CustomOrderView[];
 }
@@ -287,6 +291,20 @@ export async function portalGetOrder(invoiceNumber: string): Promise<OrderDetail
   if (res.status === 404) return { ok: false, unauthorized: false, notFound: true, order: null };
   const body = await res.json().catch(() => ({}));
   return { ok: res.ok, unauthorized: false, notFound: false, order: res.ok ? (body as OrderDetail) : null };
+}
+
+// Ask for a different delivery day. A request: the store calls to set the new day.
+export async function portalRequestReschedule(invoiceNumber: string, dates: string[], note: string): Promise<{ ok: boolean; unauthorized: boolean; message?: string }> {
+  const token = getCustomerToken();
+  if (!token) return { ok: false, unauthorized: true };
+  const res = await fetch(`${API_BASE}/portal/orders/${encodeURIComponent(invoiceNumber)}/reschedule`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ dates, note }),
+  });
+  if (res.status === 401) return { ok: false, unauthorized: true };
+  const body = await res.json().catch(() => ({}));
+  return { ok: res.ok, unauthorized: false, message: body?.detail };
 }
 
 // ── Wishlist (Phase 3) ───────────────────────────────────────────────────────────

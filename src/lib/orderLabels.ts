@@ -68,6 +68,11 @@ export function money(n: number): string {
 
 export function orderDate(ds: string | null | undefined): string {
   if (!ds) return '';
+  // A bare YYYY-MM-DD (delivery days) parses as UTC midnight, which shows a day early west of UTC.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ds)) {
+    const day = new Date(`${ds}T12:00:00Z`);
+    return isNaN(day.getTime()) ? '' : day.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+  }
   const d = new Date(ds);
   return isNaN(d.getTime())
     ? ''

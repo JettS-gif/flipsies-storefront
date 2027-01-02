@@ -71,3 +71,9 @@ describe('label maps', () => {
     });
   }
 });
+
+describe('orderDate on a bare delivery day', () => {
+  it('shows the same calendar day whatever the browser timezone', () => {
+    expect(orderDate('2027-01-07')).toBe('Jan 7, 2027');
+  });
+});

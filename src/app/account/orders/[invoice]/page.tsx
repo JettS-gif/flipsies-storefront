@@ -14,6 +14,7 @@ import {
   isSignedIn,
   clearCustomerSession,
   portalGetOrder,
+  portalRequestReschedule,
   type OrderDetail,
   type CustomOrderView,
 } from '@/lib/customerSession';
@@ -95,6 +96,71 @@ function CustomOrderTimeline({ co }: { co: CustomOrderView }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// Store days are Central; the customer's device may not be.
+function ctDay(offsetDays: number): string {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+
+// A plain YYYY-MM-DD read at noon UTC so no timezone shifts it a day.
+function dayLabel(ymd: string): string {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  return isNaN(d.getTime()) ? ymd : d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function RescheduleRequest({ invoiceNumber, onSent }: { invoiceNumber: string; onSent: (dates: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [dates, setDates] = useState<string[]>(['', '', '']);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const min = ctDay(1);
+  const max = ctDay(90);
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)}
+        className="mt-3 text-sm font-semibold text-brand-charcoal underline hover:no-underline">
+        Need a different day?
+      </button>
+    );
+  }
+
+  const submit = async () => {
+    const picked = dates.filter(Boolean);
+    if (!picked.length) { setErr('Pick at least one day that works for you.'); return; }
+    setBusy(true); setErr(null);
+    const r = await portalRequestReschedule(invoiceNumber, picked, note);
+    setBusy(false);
+    if (r.ok) { onSent(picked); return; }
+    setErr(r.message || 'We could not send that. Please call the store.');
+  };
+
+  return (
+    <div className="mt-4 border-t border-brand-border pt-4">
+      <p className="text-sm text-brand-charcoal mb-2">Pick up to three days that work for you. We&apos;ll call to confirm the new day and time.</p>
+      <div className="flex flex-wrap gap-2 mb-3">
+        {dates.map((d, i) => (
+          <input key={i} type="date" min={min} max={max} value={d} aria-label={`Choice ${i + 1}`}
+            onChange={(e) => setDates(dates.map((x, j) => (j === i ? e.target.value : x)))}
+            className="border border-brand-border rounded-lg px-3 py-2 text-sm" />
+        ))}
+      </div>
+      <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2}
+        placeholder="Anything we should know? (optional, e.g. mornings only)"
+        className="w-full border border-brand-border rounded-lg px-3 py-2 text-sm mb-3" />
+      {err && <p className="text-sm text-red-700 mb-2">{err}</p>}
+      <div className="flex gap-3">
+        <button type="button" onClick={submit} disabled={busy}
+          className="bg-brand-charcoal text-white text-sm font-semibold rounded-lg px-4 py-2 disabled:opacity-50">
+          {busy ? 'Sending…' : 'Send request'}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="text-sm text-brand-charcoal-light underline">Cancel</button>
+      </div>
     </div>
   );
 }
@@ -209,6 +275,14 @@ export default function OrderDetailPage() {
                   We&apos;ll reach out to schedule your delivery.
                 </p>
               )}
+              {order.reschedule?.pending ? (
+                <p className="mt-3 text-sm text-brand-charcoal">
+                  We have your request for {order.reschedule.pending.preferred_dates.map(dayLabel).join(', ')}. We&apos;ll call you to set the new day.
+                </p>
+              ) : order.reschedule?.allowed ? (
+                <RescheduleRequest invoiceNumber={order.invoice_number}
+                  onSent={(picked) => setOrder({ ...order, reschedule: { allowed: false, pending: { requested_at: new Date().toISOString(), preferred_dates: picked } } })} />
+              ) : null}
             </Card>
 
             {/* Items */}
