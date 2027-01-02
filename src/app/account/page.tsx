@@ -17,6 +17,8 @@ import {
   portalGetOrders,
   portalGetGiftCards,
   portalGetLoans,
+  portalGetStoreCredit,
+  type StoreCreditEntry,
   type LoanAccount,
   type CustomerProfile,
   type OrderCard,
@@ -48,6 +50,46 @@ function GiftCardsSection() {
         ))}
       </ul>
       <p className="text-xs text-brand-charcoal-light mt-2">Use a gift card at either showroom or over the phone.</p>
+    </div>
+  );
+}
+
+// Store credit. Renders nothing at a zero balance or when it can't load, like the sections around it.
+function StoreCreditSection() {
+  const [balance, setBalance] = useState(0);
+  const [history, setHistory] = useState<StoreCreditEntry[]>([]);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    portalGetStoreCredit().then(r => { if (!cancelled && r.ok) { setBalance(r.balance); setHistory(r.history); } }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  if (!(balance > 0)) return null;
+  return (
+    <div className="mb-8">
+      <h2 className="text-sm font-semibold text-brand-charcoal uppercase tracking-wide mb-3">Store credit</h2>
+      <div className="bg-white rounded-2xl border border-brand-border p-4 sm:p-5 shadow-sm">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-brand-charcoal">Available to spend</span>
+          <span className="text-lg font-semibold text-brand-charcoal">{money(balance)}</span>
+        </div>
+        {history.length > 0 && (
+          <button type="button" onClick={() => setOpen(!open)} className="text-xs text-brand-charcoal-light underline mt-2">
+            {open ? 'Hide history' : 'Show history'}
+          </button>
+        )}
+        {open && (
+          <ul className="mt-3 space-y-1">
+            {history.map((h, i) => (
+              <li key={i} className="flex justify-between text-xs text-brand-charcoal">
+                <span>{orderDate(h.date)} · {h.label}{h.invoice_number ? ` (${h.invoice_number})` : ''}</span>
+                <span>{h.amount < 0 ? '−' : '+'}{money(Math.abs(h.amount))}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <p className="text-xs text-brand-charcoal-light mt-2">Use store credit at either showroom or over the phone.</p>
     </div>
   );
 }
@@ -162,6 +204,7 @@ export default function AccountHomePage() {
 
         <FinancingSection />
 
+        <StoreCreditSection />
         <GiftCardsSection />
 
         <div className="flex items-center justify-between mb-3">

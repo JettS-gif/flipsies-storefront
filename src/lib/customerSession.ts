@@ -324,6 +324,16 @@ export async function portalStartPayment(invoiceNumber: string, amount: number):
   return { ok: false, unauthorized: false, message: body?.detail || 'We could not start that payment. Please call the store.' };
 }
 
+// Store credit on the account. The history carries no staff notes.
+export interface StoreCreditEntry { date: string; label: string; amount: number; invoice_number: string | null }
+export async function portalGetStoreCredit(): Promise<{ ok: boolean; balance: number; history: StoreCreditEntry[] }> {
+  const token = getCustomerToken();
+  if (!token) return { ok: false, balance: 0, history: [] };
+  const res = await fetch(`${API_BASE}/portal/credit`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  const body = await res.json().catch(() => ({}));
+  return { ok: res.ok, balance: Number(body?.balance || 0), history: Array.isArray(body?.history) ? body.history : [] };
+}
+
 // ── Wishlist (Phase 3) ───────────────────────────────────────────────────────────
 
 export interface WishlistItem {
